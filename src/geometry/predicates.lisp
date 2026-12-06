@@ -538,9 +538,14 @@ int pnpoly(int nvert, float *vertx, float *verty, float testx, float testy)
 
 (defun-memo one-part-is-inside-p* (x1 y1 x2 y2 poly delta)
     ((x1 y1 x2 y2 poly (trafo-id *matrix*)))
-  (let ((xm (float (/ (+ x1 x2) 2)))
-        (ym (float (/ (+ y1 y2) 2))))
-    ;; BUG IN LISPWORKS!!!!! WITH RATIOS IT DOESN'T WORK - WRONG VALUE ON STACK!!!!
+  ;; Exact midpoints (the coordinates are rationals): a midpoint rounded to a
+  ;; float can leave an edge of the polygon, for which LIES-ON-P* checks
+  ;; for exactly zero, and then count as inside, so that a polygon touching
+  ;; another along a part of an edge overlapped it.  (The midpoints used to
+  ;; be floats because of a LispWorks bug with ratios; LispWorks 6.1.1 has
+  ;; no such trouble.)
+  (let ((xm (/ (+ x1 x2) 2))
+        (ym (/ (+ y1 y2) 2)))
     (or (inside-p* xm ym poly)
         (unless (< (+ (expt (- x1 x2) 2)
                       (expt (- y1 y2) 2))

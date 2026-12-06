@@ -15,7 +15,8 @@ most of what Genera needed was known. This file describes what Tangram needed.
 All Genera changes are behind `#+genera`, or in the Genera loader and
 `src/genera-patches.lisp`, so LispWorks and the other Lisps see the original
 code. The exceptions are the attribute lines and the fixes for all Lisps
-(below), among them two bugs in the solver and a faster search.
+(below), among them two bugs in the solver, one in the problem editor, and a
+faster search.
 
 ## Running It
 
@@ -71,6 +72,16 @@ from `src/problems/windows/`). Save asks for a file name there.
   kills the solver. The solver's output goes nowhere: a process without a
   window that prints waits until someone selects its background window.
 - **Select 7**, described above.
+- **New problems.** The Problem button made a "problem" of the seven tiles
+  themselves, not of their outline: `polygon-set-union` in
+  `main/covering4.lisp` merged no tiles. It found the next pair of polygons to
+  merge with nested `find-if`s whose predicate `setf`ed a variable outside,
+  `pair`, and in compiled code on Genera that assignment did not take effect,
+  so `pair` stayed `nil`; interpreted, the same code works. The minimal case,
+  `(let ((res nil)) (find-if #'(lambda (a) (setq res a)) (list 'a1)) res)`,
+  returns `NIL` when compiled. The pair is now the return value of a function
+  of its own, `union-pair`. This change is in the code for all Lisps; it
+  behaves as before on the others.
 - `genera-patches.lisp` has the two work-arounds of the earlier ports that
   Tangram needs: a `lambda` macro for ANSI Common Lisp, and dropping events for
   windows that are gone.
@@ -96,6 +107,12 @@ Fixed for all Lisps:
   ended up in the list: `subseq` dropped a part of the placements, and which part
   depended on the Lisp's `sort`. So the search could miss solutions, and it went
   differently on every Lisp. The length is taken before sorting now.
+- The Problem button rejected some arrangements whose tiles don't overlap (it
+  beeps). Its overlap test, `one-part-is-inside-p*` in
+  `geometry/predicates.lisp`, checks midpoints along a tile's edges and rounded
+  them to floating point numbers; where an edge shares a part with an edge of
+  another tile, a rounded midpoint could land just inside that tile. The
+  midpoints are exact rationals now, like the coordinates.
 
 The search is faster for all Lisps: it fills the sharpest corner of the
 remaining area first, which loses no solution. The README's

@@ -547,14 +547,15 @@ delivery.
 \clearpage
 \appendix
 
-\section{Addendum (December 2026): Corner-First Search and Two Bug Fixes}
+\section{Addendum (December 2026): Corner-First Search and Bug Fixes}
 
 \noindent\emph{This addendum was written in December 2026, after the
   paper was published at ELS'21; apart from the subtitle, the paper
   above is unchanged.} While porting
 the solver to Genera~8.3 on a Symbolics XL1200 Lisp machine (an FPGA
 re-implementation for the MiSTer platform [A4]), and
-running its core in SBCL, two bugs in the search were found with the
+running its core in SBCL, bugs in the search and in the problem
+editor were found with the
 help of Claude Code, an AI programming assistant, and the successor
 generator was changed to a \emph{corner-first} strategy that makes the
 solver much faster. The changes are in the repository
@@ -633,7 +634,7 @@ discarded, and the compactness-based scoring orders the successors at
 the corner. A global variable, \texttt{*corner-first-p*}, switches back
 to the old generator.
 
-\subsection{Two Bugs}
+\subsection{Bug Fixes}
 
 \begin{description}
 \item[Lost successors.] The successor configurations of a search step
@@ -657,6 +658,24 @@ to the old generator.
 \item[``All Solutions'' unchecked] did not stop the search at the
   first solution: the \texttt{return-from} left only the branch that
   had found it, and the search went on.
+\item[Rejected constructions.] The ``Problem'' button accepts an
+  arrangement only if no two of its tiles overlap, i.e., if
+  every pair of tiles is \emph{Disconnected} or \emph{Externally
+    Connected}. To find out whether a segment of one polygon enters
+  another, the overlap test bisects the segment recursively and
+  checks the midpoints with a point-in-polygon test for which the
+  boundary does not count as inside. The vertex coordinates are
+  rationals (Sec.~4), but the midpoints were converted to floating
+  point numbers. So where a segment shares a part with an edge of the
+  other tile, e.g.\ where a small triangle lies with a leg along half
+  the leg of a large one, a midpoint on the shared part could land
+  just inside the other tile, and the two tiles were in the relation
+  \emph{Proper Overlap},
+  though in one argument order only, as the test bisects the
+  segments of the first polygon. The editor rejected such
+  arrangements for no visible reason. The midpoints are exact now;
+  the search visits exactly the same nodes as before on all test
+  problems.
 \end{description}
 
 \subsection{Results}
@@ -696,7 +715,11 @@ On the Symbolics XL1200 under Genera~8.3, which runs the solver
 roughly 1000 to 3000 times slower than SBCL on the PC, corner first
 solves the first problem of \texttt{megaproblem.tan} in about 15
 minutes; before, the old search had found no solution to a five-tile
-problem within 70 minutes.
+problem within 70 minutes. On Genera, the outline of a new problem
+was not computed at all: in the compiled code, an assignment to a
+variable from within the predicate of a \texttt{find-if} did not
+take effect, so the polygon union merged no tiles. The union now
+finds its next pair of polygons without such an assignment.
 
 \subsection*{References for the Addendum}
 

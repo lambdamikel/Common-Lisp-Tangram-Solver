@@ -73,8 +73,11 @@ during his computer science master and PhD endeavors, from 1996 to
 
 In December 2026, while porting the solver to a Symbolics Lisp machine
 ([below](#the-tangram-solver-on-a-symbolics-lisp-machine-2026)), Claude Code
-found two bugs in the search and made it much faster. The changes are in
-[`src/main/covering4.lisp`](src/main/covering4.lisp) and apply to all Lisps.
+found two bugs in the search and one in the problem editor, and made the
+search much faster. The changes are in
+[`src/main/covering4.lisp`](src/main/covering4.lisp) and
+[`src/geometry/predicates.lisp`](src/geometry/predicates.lisp) and apply to
+all Lisps.
 
 **Corner first.** At every step, the search used to try every remaining tile,
 in every orientation, along every edge of the area still to be covered. Now it
@@ -126,6 +129,15 @@ The first bug below is one reason.
 - "All Solutions" unchecked did not stop the search at the first solution:
   `(return-from do-it nil)` left only the branch that had found it. Now the
   first solution ends the search, and the display shows it.
+- The Problem button rejected some arrangements whose tiles don't overlap,
+  with a beep. It accepts an arrangement only if no two tiles overlap, and the
+  overlap test checks points along a tile's edges (`one-part-is-inside-p*`),
+  at midpoints that it rounded to floating point numbers. The coordinates are
+  exact rationals, so where an edge shares a part with an edge of another
+  tile (a small triangle with a leg along half the leg of a large one, say), a
+  rounded midpoint could land just inside the other tile, and the two tiles
+  counted as overlapping. The midpoints are exact now. The search is
+  unaffected: on all test problems, it visits the same nodes as before.
 - Three small GUI fixes: after Load, the problems pane shows the loaded
   problems; Load keeps the options shown in the options pane (it used to
   apply the file's options while the pane went on showing the old ones); and

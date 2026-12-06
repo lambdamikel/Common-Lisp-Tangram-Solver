@@ -186,38 +186,32 @@ starts at that corner."
             (orientate-clockwise y)))))))
 
 
-(defun polygon-set-union (set-of-polygons)
-  (let ((change t)
-        (union set-of-polygons))
-    (loop while change do
-          (setf change nil)
-          (let ((pair nil))
-            (find-if #'(lambda (a)
-                         (find-if #'(lambda (b) 
-                                      (when (and 
-                                             (not (eq a b))
-                                             (some #'(lambda (a)
-                                                       (some #'(lambda (b)
-                                                                 (1d-intersects-p a b))
-                                                             (segments b)))
-                                                   (segments a))
-                                             (member (calculate-rcc-relation a b) '(:ec)))
-					
-                                        (setf pair (list a b))))
-                                  union))
-                     union)
-            (when pair
-              (setf change t)
-              (setf union
-                    (delete (first pair) union))
-              (setf union 
-                    (delete (second pair) union))
-              (setf union
-                    (append union 
-                            (polygon-union (first pair) 
-                                           (second pair)))))))
+(defun union-pair (polygons)
+  ;; Two of POLYGONS that share a part of an edge and don't overlap.
+  (dolist (a polygons)
+    (dolist (b polygons)
+      (when (and (not (eq a b))
+                 (some #'(lambda (sa)
+                           (some #'(lambda (sb)
+                                     (1d-intersects-p sa sb))
+                                 (segments b)))
+                       (segments a))
+                 (eq (calculate-rcc-relation a b) :ec))
+        (return-from union-pair (list a b))))))
 
-    union))   
+(defun polygon-set-union (set-of-polygons)
+  ;; The pair used to be found by nested FIND-IFs whose predicate SETFed a
+  ;; variable outside; compiled on Genera 8.3, that assignment never arrived,
+  ;; so nothing was merged and a new problem kept the outlines of its tiles.
+  (let ((union set-of-polygons))
+    (loop
+      (let ((pair (union-pair union)))
+        (unless pair
+          (return union))
+        (setf union (delete (first pair) union))
+        (setf union (delete (second pair) union))
+        (setf union (append union
+                            (polygon-union (first pair) (second pair))))))))
 
 
 (defun find-components (segments)
