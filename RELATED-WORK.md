@@ -8,7 +8,10 @@ reviewed. The reference table at the end marks what could not be verified.
 The paper is [`tangram-paper.pdf`](tangram-paper.pdf).*
 
 *Some history, to read it by: the solver was written in 2003–2004 without a
-literature search, as a fun project. The ELS'21 paper described it years
+literature search, as a fun project. Its goal was broader than Tangrams: a
+program for arbitrary bounded tiling problems with polygonal tiles, with
+Penrose tilings as the long-term aim, and Tangrams as the first milestone
+(the paper's introduction; see "Beyond Tangrams" below). The ELS'21 paper described it years
 later, also for fun, with the hope that the PCs of 2021 would let it solve
 many more problems; for the paper, the author experimented further with the
 heuristics. Faster hardware and those heuristics helped less than the search
@@ -392,6 +395,39 @@ NFPs pay off only if the solver stops maintaining the remaining area and instead
 - MIP formulations with NFP disjunctions in the Fischetti–Luzzi style ([Fischetti & Luzzi](https://portal.mardi4nfdi.de/wiki/Publication:2271127));
 - tolerances followed by a final exact check.
 
+## Beyond Tangrams: bounded tiling with arbitrary polygonal tiles
+
+The paper's introduction states the broader aim: a program "capable of solving arbitrary finite – and hence decidable – tiling problems", with Penrose tilings as the long-term goal and Tangrams as "a first milestone". The program was built for that aim:
+- tile sets are data, chosen in the "Available Tile Sets" pane;
+- the solver's options allow using fewer tiles than given ("Less") and several copies of a tile ("Copies");
+- nothing in the search refers to the shapes of the seven tans.
+
+Seen this way, the related work changes:
+
+- **Lattice solvers.** Knuth's exact-cover programs for polyominoes, polyiamonds and (via the H-grid) polyaboloes handle arbitrary piece sets, but only on a lattice. The same holds for SAT and ASP encodings.
+- **Daniel and Kugler (2026).** Their mixed-integer model is titled "A Mixed-Integer Optimization Approach for Finite 2D Tiling Problems", so it is the closest in scope. It works on a 1/28 lattice, though, and accepts approximate coverage.
+- **Irregular packing (nesting).** It handles arbitrary polygons with free rotation, but it allows waste and is solved heuristically.
+- **Complexity.** The generalized problem is NP-complete (Demaine and Demaine), so no method escapes exponential search on large regions.
+
+**The corner argument is not specific to Tangrams.** In any exact tiling of a bounded polygonal region by polygonal tiles, the tile at the sharpest convex vertex v has a corner at v and an edge along s_v. This holds for any finite tile set, with or without copies, rotations and reflections. So edge-aligned corner-first search is complete for exact tilings in general, not only for Tangrams. This is an inference from the argument above and has not been published.
+
+It also turns a continuous problem into a discrete one: at each step there are only finitely many candidate placements, one per tile, tile edge and reflection. Boundedness makes the search finite as well. Every placement removes at least the area of the smallest tile, so the depth is at most the region's area divided by that. This is why a finite tiling problem is decidable, as the paper says. The ∃ℝ-completeness of packing with free rotations (Abrahamsen, Miltzow and Seiferth) concerns packings where pieces may float in free space. Whether it bears on exact tilings was not established.
+
+**Exact coordinates for general tile sets.** Each tile set needs its own number system, one that contains the tiles' coordinates and the cosines and sines of all orientations the placements can produce:
+- For Tangrams this is Z[√2], as described above.
+- For Penrose rhombs or kites and darts, with angles in multiples of 36°, every vertex is an integer combination of the five unit vectors at multiples of 72°. These are the cyclotomic integers Z[ζ₅], the coordinates used in de Bruijn's algebraic theory of Penrose tilings (1981). With four integers per coordinate, equality and sign stay exactly decidable.
+- Penrose tiles tile aperiodically only under their matching rules, which are edge decorations. A Penrose solver's placement test would therefore have to check the decorations as well as containment.
+
+**Performance is the obstacle.** The author regards the general aim as out of reach at the solver's current speed, and the numbers bear that out:
+- The search is exponential in the number of tiles.
+- Each node does general polygon geometry, several orders of magnitude slower than a lattice solver's bit operations.
+- Seven tiles already took minutes before corner first. A Penrose patch of a few dozen tiles is far beyond what the solver can search today.
+
+Three things would move the boundary, though none removes the exponential:
+- the cheaper per-node geometry of the section above (exact integer coordinates, local boundary updates, no redundant tests);
+- stronger pruning, such as angle and edge-length filters at every vertex. With matching rules, the decorations themselves would also prune strongly, since most placements violate them;
+- a lattice exact-cover solver for tile sets and regions that lie on one lattice.
+
 ## Conclusion
 
 The author's self-assessment holds up. These parts are standard:
@@ -408,7 +444,7 @@ No precedent was found for:
 - a completeness argument for continuous polygon tilings;
 - RCC8 terminology in a puzzle solver.
 
-What sets the solver apart is less any single idea than where it sits. No other described Tangram solver was found that is both complete and grid-free (the author's is complete as an algorithm, and up to coordinate rounding as implemented; see "How the solver computes coordinates"). That regime (mixed lattices, sliding pieces, non-45° tilts) is exactly what Knuth's polyabolo reduction, Oflazer's grid Tangrams, the ASP encoding and the 2026 MIP leave out. Güngördü and Oflazer (1991) remains the one unread paper that could change this picture.
+What sets the solver apart is less any single idea than where it sits, and what it was built for: bounded tiling with arbitrary polygonal tiles, of which Tangrams are the first case. No other described Tangram solver was found that is both complete and grid-free (the author's is complete as an algorithm, and up to coordinate rounding as implemented; see "How the solver computes coordinates"). That regime (mixed lattices, sliding pieces, non-45° tilts) is exactly what Knuth's polyabolo reduction, Oflazer's grid Tangrams, the ASP encoding and the 2026 MIP leave out. Güngördü and Oflazer (1991) remains the one unread paper that could change this picture.
 
 Rather than priority claims, which the paper doesn't make, measurements would add the most. The paper could report node counts with and without corner-first on KILOGRAM's Slocum figures, separating single-lattice from mixed-lattice figures. That would supply the per-figure timings and the complete-solver baseline that the literature, including the 2025–2026 ML benchmarks, lacks. The completeness claim is only fully secure once coordinates are exact.
 
