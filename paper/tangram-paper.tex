@@ -746,6 +746,48 @@ file system leaves only the header; on Genera, it now writes the
 file anew. The other changes for Genera, e.g., to the file selector and
 the options pane, are described in the repository.
 
+\subsection{Related Work}
+
+The solver was written in 2003--2004 without a literature search. A
+survey made in December 2026 with Claude is in the repository
+\cite{sourcecode} (\texttt{RELATED-WORK.md}); this is a summary.
+
+Computer solving of Tangrams began with Deutsch and Hayes [A5], whose
+rule-based program extracts pieces at corners of the silhouette,
+preferring candidates with more sides on known edges; it restarts
+rather than backtracks and is not complete. Oflazer [A6] solved, with
+a Boltzmann machine, Tangrams whose piece corners all lie on a unit
+lattice. Later solvers discretize as well: an answer-set programming
+encoding with integer coordinates and $45^\circ$ rotations [A7], raster
+morphology [A8], and a mixed-integer model over lattice placements
+[A9]; generative networks [A10] and multimodal language models [A11]
+give approximate or mostly invalid layouts. Knuth packs polyaboloes
+(``polytans'') by exact cover on a grid [A12, Sec.~7.2.2.1,
+Ex.~319--321], but gives no Tangram algorithm. Grids do not suffice in
+general: 31 of the 53 tangram pentagons have vertices on different
+lattices [A13].
+
+Corner first carries the classical rule of filling the most
+constrained place first (the fewest alternatives of Golomb and Baumert
+[A14], fail first [A1], the column choice of Algorithm X [A2]) from
+grid cells to the vertices of the remaining area; as there, branching
+on one place keeps the search complete. No earlier statement of this
+argument for tilings without a grid was found. The RCC8 tests
+\cite{rcc1} on concrete polygons are what packing research calls the
+direct geometric approach: the most precise and robust, but the
+slowest [A15]. Coordinates are rounded to tenths after each rotation,
+so the implementation is complete only up to this rounding;
+coordinates of the form $(a + b\sqrt{2})/2$ with integers $a$ and $b$
+would make it exact.
+
+Of about 60 public Tangram solver implementations that were read, none
+combines polygons without a grid, a complete search, orientations
+taken from the figure's edges, and arbitrary tile sets. The closest, a
+Java solver by B.~Bell [A16], aligns piece edges at vertices of the
+silhouette and keeps it by polygon difference, but uses floating point
+with snapping tolerances and stops at the first solution. None
+branches only on the sharpest corner, and none uses RCC8.
+
 \subsection*{References for the Addendum}
 
 {\small
@@ -759,6 +801,40 @@ the options pane, are described in the repository.
     Intelligence: A Modern Approach}, 4th edition. Pearson, 2020.
 \item[{[A4]}] Symbolics XL1200 core for the MiSTer FPGA.
   \url{https://github.com/MiSTer-devel/Symbolics-XL1200_MiSTer}.
+\item[{[A5]}] E.~S. Deutsch and K.~C. Hayes Jr. A heuristic solution
+  to the tangram puzzle. In \emph{Machine Intelligence 7}, pages
+  205--240. Edinburgh University Press, 1972.
+\item[{[A6]}] Kemal Oflazer. Solving tangram puzzles: A connectionist
+  approach. \emph{International Journal of Intelligent Systems},
+  8(5):603--616, 1993.
+\item[{[A7]}] Agostino Dovier, Andrea Formisano, and Enrico Pontelli.
+  Tangram. Problem description, Third Answer Set Programming
+  Competition, 2011.
+\item[{[A8]}] Fernanda M. Yamada, Jo\~ao Paulo Gois, and Harlen C.
+  Batagelo. Solving Tangram puzzles using raster-based mathematical
+  morphology. In \emph{SIBGRAPI 2019}, pages 116--123. IEEE, 2019.
+\item[{[A9]}] Yossi Daniel and Hillel Kugler. A mixed-integer
+  optimization approach for finite 2D tiling problems.
+  arXiv:2612.06175, 2026.
+\item[{[A10]}] Fernanda M. Yamada, Harlen C. Batagelo, Jo\~ao Paulo
+  Gois, and Hiroki Takahashi. TANGAN: solving Tangram puzzles using
+  generative adversarial network. \emph{Applied Intelligence},
+  55:511, 2025.
+\item[{[A11]}] Daixian Liu et al. TangramPuzzle: Evaluating multimodal
+  large language models with compositional spatial reasoning.
+  arXiv:2601.16520, 2026.
+\item[{[A12]}] Donald E. Knuth. \emph{The Art of Computer Programming,
+  Volume 4B: Combinatorial Algorithms, Part 2}. Addison-Wesley, 2022.
+\item[{[A13]}] Sarah Sophie Pohl and Christian Richter. The complete
+  characterization of tangram pentagons. arXiv:2006.09698, 2020.
+\item[{[A14]}] Solomon W. Golomb and Leonard D. Baumert. Backtrack
+  programming. \emph{Journal of the ACM}, 12(4):516--524, 1965.
+\item[{[A15]}] Jeroen Gardeyn, Greet Vanden Berghe, and Tony Wauters.
+  Decoupling geometry from optimization in 2D irregular cutting and
+  packing problems: an open-source collision detection engine.
+  arXiv:2508.08341, 2025.
+\item[{[A16]}] Brian Bell. 2dfit, a Tangram solver in Java,
+  2008--2012. \url{https://github.com/bjwbell/2dfit}.
 \end{list}}
 
 \end{document}
