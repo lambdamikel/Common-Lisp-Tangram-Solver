@@ -196,9 +196,11 @@ Linux.](https://twitter.com/RainerJoswig/status/1369401013308973060).
 Here are the [provided executables for Linux32 and
 Windows.](./builds/)
 
-The Linux executable was rebuilt in December 2026 with LispWorks 6.1.1 and
-has the [solver improvements](#solver-improvements-2026); the Windows
-executables are from 2021, without them. To build the application yourself,
+The executables `builds/linux32/tangram` and `builds/windows/tangram.exe`
+were rebuilt in December 2026 with LispWorks 6.1.1 and have the [solver
+improvements](#solver-improvements-2026) and the bug fixes; the Windows one
+was built and tested under Wine. `builds/windows/tangram-ignat.exe` is still
+the build from 2021, without them. To build the application yourself,
 run `src/deliver.lisp` in LispWorks (`build-tangram-lw61.sh` or `.bat`): it
 puts the application into `builds/linux32/` or `builds/windows/`.
 
