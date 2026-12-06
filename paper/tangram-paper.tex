@@ -698,11 +698,21 @@ to the old generator.
     \midrule
     Standard (square) & $>$ 15 min & 2.0 s \\
     Fig.~\ref{fig:library} & $>$ 2 min & 2.1 s \\
-    \texttt{megaproblem.tan} 0 & $>$ 2 min & 0.3 s \\
+    Fig.~\ref{fig:genera} & $>$ 2 min & 0.3 s \\
     150 random & 35 in 3 s each & all, avg.~1.4 s \\
     \bottomrule
   \end{tabular}
 \end{table}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{genera.png}
+  \caption{The solver on the Symbolics XL1200 under Genera 8.3: a
+    solution of the first problem in the repository's problem file
+    \texttt{megaproblem.tan}, found in about 15 minutes. The problem's
+    outline is the topmost one in the ``Available Problems'' pane.}
+  \label{fig:genera}
+\end{figure}
 
 \noindent Table~\ref{tab:results} compares the old and the new search,
 both with the bugs fixed, on the solver core in SBCL (without the
@@ -721,7 +731,7 @@ so did, through the first bug, the dropped successors.
 
 On the Symbolics XL1200 under Genera~8.3, which runs the solver
 roughly 1000 to 3000 times slower than SBCL on the PC, corner first
-solves the first problem of \texttt{megaproblem.tan} in about 15
+solves the problem of Fig.~\ref{fig:genera} in about 15
 minutes; before, the old search had found no solution to a five-tile
 problem within 70 minutes. Creating a problem from an arrangement
 of seven tiles takes about a minute. On Genera, the outline of a new
