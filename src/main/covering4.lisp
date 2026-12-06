@@ -1,6 +1,39 @@
-;;; -*- Mode: LISP; Syntax: Common-Lisp; Package: TANGRAM -*-
+;;; -*- Mode: LISP; Syntax: ANSI-Common-Lisp; Package: TANGRAM -*-
 
 (in-package :tangram)
+
+;;; Corner first: in every solution, every convex corner of the area still to
+;;; be covered is a corner of a tile (a straight tile edge can't bend around
+;;; it), and one of the tiles there has an edge along the border edge that
+;;; starts at the corner.  So the search tries only the placements aligned with
+;;; that edge, at one corner, the sharpest (it has the fewest candidates),
+;;; instead of along the whole border: no solution is lost, and the same
+;;; covering is no longer built in many orders.  NIL: the original search.
+
+(defparameter *corner-first-p* t)
+
+(defun sharpest-corner (polygons)
+  "The polygon of POLYGONS with the sharpest convex corner, and its segment that
+starts at that corner."
+  (let ((best nil) (best-poly nil) (best-turn 0.01))
+    (dolist (poly polygons)
+      (orientate-counterclockwise poly)
+      (let* ((segs (segments poly))
+             ;; the sign of the area says which turns are convex
+             (area2 (loop for s in segs
+                          sum (- (* (x (p1 s)) (y (p2 s))) (* (x (p2 s)) (y (p1 s))))))
+             (sign (if (plusp area2) 1 -1))
+             (prev (car (last segs))))
+        (dolist (s segs)
+          (let* ((ax (- (x (p2 prev)) (x (p1 prev))))
+                 (ay (- (y (p2 prev)) (y (p1 prev))))
+                 (bx (- (x (p2 s)) (x (p1 s))))
+                 (by (- (y (p2 s)) (y (p1 s))))
+                 (turn (atan (* sign (- (* ax by) (* ay bx))) (+ (* ax bx) (* ay by)))))
+            (when (> turn best-turn)
+              (setf best s best-poly poly best-turn turn)))
+          (setf prev s))))
+    (values best-poly best)))
 
 (defun compactness (poly)
   (with-no-matrix-at-all 
@@ -249,7 +282,7 @@
 ;;;
 ;;;
 
-(defun find-possible-alignments (a b &key  how-many frame color score-p rem-tile-types)
+(defun find-possible-alignments (a b &key  how-many frame color score-p rem-tile-types only-segment)
   ;;; versuche "b" in "a" unterzubringen! 
 
   (let ((res nil)
@@ -261,7 +294,7 @@
 
     (block enumerate
       
-      (dolist (sa (segments a))	
+      (dolist (sa (if only-segment (list only-segment) (segments a)))	
         (dolist (sb (segments b))
 	  
           (let (phi 
@@ -453,8 +486,10 @@
 
                       (when show-thinking-fn (funcall show-thinking-fn polygons tile-types history t))
 
-                      (unless all-solutions-p 
-                        (return-from do-it nil)))
+                      ;; the first solution ends the search (RETURN-FROM DO-IT
+                      ;; only ended this branch, and the search went on)
+                      (unless all-solutions-p
+                        (return-from find-covering solutions)))
 		       
                      (t 
 			
@@ -464,9 +499,12 @@
                       (sleep 1) 
 
                       (let* ((alignments nil)
-                             (perfect-alignments nil))
+                             (perfect-alignments nil)
+                             ;; (polygon segment) of the corner to cover, or NIL: all
+                             (corner (and *corner-first-p*
+                                          (multiple-value-list (sharpest-corner polygons)))))
 			                          
-                        (dolist (polygon polygons)
+                        (dolist (polygon (if (first corner) (list (first corner)) polygons))
                           (dolist (tile-type tile-types) ; tile-type is the set of "mirrored" versions of that tile! defined by means of the "mirror values" for the tile 
                             (let ((rem-tile-types 
                                    (if remove-used-tiles-p 
@@ -474,7 +512,7 @@
                                      tile-types)))
                               (dolist (tile tile-type)
                                 (dolist (succ-conf 
-                                         (find-possible-alignments polygon (shape tile)
+                                         (find-possible-alignments polygon (shape tile) :only-segment (second corner)
                                                                        :frame frame 
                                                                        :color (color tile)
                                                                        :score-p t
@@ -484,12 +522,18 @@
                                       (push (list succ-conf tile ) perfect-alignments)
                                     (push (list succ-conf tile ) alignments)))))))
                         
-                        (let ((sorted (append (sort perfect-alignments #'tuple-> :key #'caar)
+                        ;; count before sorting: SORT is destructive, and
+                        ;; (LENGTH ALIGNMENTS) after it counted from wherever
+                        ;; the old first element went, so SUBSEQ dropped a
+                        ;; part of the alignments (which part depended on the
+                        ;; Lisp's SORT)
+                        (let* ((n (length alignments))
+                               (sorted (append (sort perfect-alignments #'tuple-> :key #'caar)
                                               (subseq (sort alignments #'tuple-> :key #'caar) 
                                                       ;; best n only ? 
                                                       0 
-                                                      ;; (min 4 (length alignments))
-                                                      (length alignments)
+                                                      ;; (min 4 n)
+                                                      n
                                                       ))))
                           
                           (loop as ((h aligned-poly succ-conf orig-poly rem-tile-types) tile) in sorted do        

@@ -1,4 +1,4 @@
-;;; -*- Mode: LISP; Syntax: Common-Lisp; Package: TANGRAM -*-
+;;; -*- Mode: LISP; Syntax: ANSI-Common-Lisp; Package: TANGRAM -*-
 
 (in-package :tangram)
 
@@ -13,7 +13,7 @@
 (define-gesture-name :delete :pointer-button (:middle))
 
 
-(defvar *tangram-frame*)
+(defvar *tangram-frame* #+genera nil)   ; Genera: the Select key asks before
 
 (defvar *tangram-sets*)
 
@@ -165,9 +165,13 @@
    (all-sets :initform *tangram-sets*
              :accessor all-sets)
    
-   (problems :initform nil :accessor problems))   
+   (problems :initform nil :accessor problems))
 
-  (:panes   
+  ;; Genera shows the options as text instead of gadgets; the commands of
+  ;; ACCEPT-VALUES-PANE make the choices clickable.
+  #+genera (:command-table (tangram-frame :inherit-from (accept-values-pane)))
+  #+genera (:menu-bar nil)
+  (:panes
    (new-button (make-pane 'push-button
                           :label "New"
                           :activate-callback #'(lambda (&rest args)
@@ -248,9 +252,17 @@
                                                                   current-problem (pop obj)
                                                                   current-solution (pop obj)
                                                                   show-problem-p (pop obj)
-                                                                  show-thinking-p (pop obj)
-                                                                  game-type (pop obj)
-                                                                  all-solutions-p (pop obj)
+                                                                  ;; On Genera, Load keeps the options
+                                                                  ;; of the options pane: the pane can't
+                                                                  ;; show other values from here (it
+                                                                  ;; isn't redrawn), so it showed the old
+                                                                  ;; ones while the file's applied, and
+                                                                  ;; the files' Show Thinking and All
+                                                                  ;; Solutions make a search crawl on
+                                                                  ;; the XL1200
+                                                                  show-thinking-p #+genera (progn (pop obj) show-thinking-p) #-genera (pop obj)
+                                                                  game-type #+genera (progn (pop obj) game-type) #-genera (pop obj)
+                                                                  all-solutions-p #+genera (progn (pop obj) all-solutions-p) #-genera (pop obj)
                                                                   display-view (pop obj)
                                                                   grid-xmin (pop obj)
                                                                   grid-xmax (pop obj) 
@@ -258,7 +270,9 @@
                                                                   grid-ymax (pop obj) 
                                                                   all-sets (pop obj) 
                                                                   problems (pop obj))
-							    (refresh-all)))))))))
+							    (refresh-all)
+                                                            ;; the loaded problems
+                                                            (refresh-problems)))))))))
    
    
    (left-button (make-pane 'push-button
@@ -341,7 +355,9 @@
 						      #+:lispworks
 						      (kill "Tangram Solver")
 						      #+:allegro
-						      (mp:process-kill *search-process*))
+						      (mp:process-kill *search-process*)
+						      #+genera
+						      (process:process-kill *search-process*))
 						    
                                                     (setf (display-view frame) 'construction)
 						    (refresh-display)
@@ -371,12 +387,15 @@
                                                    (declare (ignore args)) 
                                                    (with-tangram-frame (frame)
                                                      (setf *search-process*
+						           #-genera
 						           (mp:process-run-function
 							    "Tangram Solver"
-							    #+:lispworks '(:size 250000) ;;; set Stack Size! 
+							    #+:lispworks '(:size 250000) ;;; set Stack Size!
 							    #'(lambda ()
-							        (setf *application-frame* frame)	
-							        (solve-problem frame))))))))
+							        (setf *application-frame* frame)
+							        (solve-problem frame)))
+							   #+genera
+							   (genera-run-solver frame))))))
    
    (display :application
             ;:end-of-line-action :allow
@@ -390,11 +409,14 @@
           :display-function #'draw-tiles
 	  :initial-cursor-visibility nil
 	  :incremental-redisplay nil
-          :scroll-bars nil)
+          :scroll-bars nil
+          ;; Genera shares space by the panes' sizes, not by fractions
+          #+genera :width #+genera 250 #+genera :max-width #+genera 250)
 
    (tile-sets :application
               :label "Available Tile Sets"
               :display-function #'show-tile-sets
+              #+genera :height #+genera 220 #+genera :max-height #+genera 220
               :initial-cursor-visibility nil
 	      :incremental-redisplay t
 	      :end-of-line-action :allow
@@ -403,6 +425,7 @@
    (problems :application
              :label "Available Problems"
              :display-function #'show-problems
+             #+genera :height #+genera 220 #+genera :max-height #+genera 220
              :initial-cursor-visibility nil
 	     :end-of-line-action :allow
              :end-of-page-action :allow
@@ -412,6 +435,7 @@
    (solutions :application
               :label "Known Solutions"
 	      :display-function #'show-solutions
+              #+genera :height #+genera 220 #+genera :max-height #+genera 220
 	      :incremental-redisplay t
               :end-of-line-action :allow
               :end-of-page-action :allow
@@ -421,7 +445,11 @@
 
    (options :accept-values
 	    :scroll-bars nil
- 	    :min-height :compute :height :compute :max-height :compute 
+ 	    #-genera :min-height #-genera :compute
+            #-genera :height #-genera :compute
+            #-genera :max-height #-genera :compute
+            #+genera :height #+genera 80 #+genera :max-height #+genera 80
+            #+genera :width #+genera 250 #+genera :max-width #+genera 250
 	    :display-function
 	    `(accept-values-pane-displayer
 	      :displayer ,#'(lambda (frame stream)
@@ -430,28 +458,38 @@
 				  
 	                          (formatting-cell (stream :align-x :center)
 	                            (let ((view
-                                           (accept 'completion
+                                           (accept #-genera 'completion
+                                                   #+genera ; the items in the type: no option panes on Genera
+                                                   `((completion (construction problem solution))
+                                                     :name-key ,#'string-capitalize)
 		                                   :query-identifier 'display
 		                                   :prompt nil
 		                                   :prompt-mode :raw
-		                                   :stream stream 
+		                                   :stream stream
 		                                   :default (display-view frame)
-		                                   :view `(option-pane-view :items
+		                                   :view #+genera +textual-dialog-view+
+                                                         #-genera
+                                                         `(option-pane-view :items
                                                                             (Construction
-                                                                             Problem 
+                                                                             Problem
                                                                              Solution)))))
                                       (setf (display-view frame) view)))
 				  
 
 	                          (formatting-cell (stream :align-x :center)
 	                            (let ((type
-                                           (accept 'completion
+                                           (accept #-genera 'completion
+                                                   #+genera
+                                                   `((completion (all less copies))
+                                                     :name-key ,#'string-capitalize)
 		                                   :query-identifier 'type
 		                                   :prompt nil
 		                                   :prompt-mode :raw
-		                                   :stream stream 
+		                                   :stream stream
 		                                   :default (game-type frame)
-		                                   :view `(option-pane-view :items
+		                                   :view #+genera +textual-dialog-view+
+                                                         #-genera
+                                                         `(option-pane-view :items
                                                                             (all
                                                                              less
                                                                              copies)))))
@@ -479,6 +517,26 @@
   
   (:layouts
    (:default
+    ;; Genera's CLIM 2.0 shares space by the panes' sizes, not by fractions:
+    ;; the display takes what the others leave.  Push buttons don't stretch,
+    ;; so the arrows join the row of buttons.
+    #+genera
+    (vertically ()
+      (horizontally (:spacing 8)
+        quit-button load-button save-button stop-button refresh-button
+        new-button problem-button solve-button
+        left-button right-button up-button down-button)
+      (horizontally ()
+        (outlining () display)
+        (outlining ()
+          (vertically ()
+            options
+            tiles)))
+      (horizontally ()
+        (outlining () tile-sets)
+        (outlining () problems)
+        (outlining () solutions)))
+    #-genera
     (vertically ()
       (1/10       
        (horizontally ()
@@ -1312,6 +1370,7 @@
       (window-clear stream)
       (setf (display-view frame) 'problem)			   
       (refresh-display)
+      (let ((solutions
       (find-covering (polygons (current-problem frame))
                      (reverse (tiles (current-problem frame)))
                      :frame frame
@@ -1355,8 +1414,9 @@
                              (setf (display-view frame) 'solution)
                              (register-solution (current-problem frame) history)
 			     (redisplay-frame-pane frame 
-						   (get-frame-pane frame 'solutions))))))
-      (setf (display-view frame) 'construction)
+						   (get-frame-pane frame 'solutions))))))))
+      ;; show the solution found (the last one), else the construction
+      (setf (display-view frame) (if solutions 'solution 'construction)))
       (refresh-all))))
 
 
@@ -1525,7 +1585,12 @@
 	      ))
 
   (setf *tangram-frame*
-        #-:mswindows
+        #+genera                        ; the whole screen
+        (multiple-value-bind (width height)
+            (bounding-rectangle-size (sheet-region (find-graft :port (find-port))))
+          (make-application-frame 'tangram-frame
+                                  :left 0 :top 0 :width width :height height))
+        #-(or :mswindows genera)
         (make-application-frame
             'tangram-frame          
           :left 40 
@@ -1549,10 +1614,68 @@
 	 "Tangram"
          #'(lambda ()
 	     (run-frame-top-level *tangram-frame*)))
-    
+        #+genera
+        (process:process-run-function
+         "Tangram"
+         #'(lambda ()
+             (run-frame-top-level *tangram-frame*)))
+        #-genera
         (mp:process-run-function
 	 "Tangram"
-         #+lispworks '(:size 250000)	;;; set Stack Size! 
+         #+lispworks '(:size 250000)	;;; set Stack Size!
          #'(lambda ()
 	     (run-frame-top-level *tangram-frame*)))))
+
+;;; Genera: the solver runs in a process of its own, as on the other Lisps.  A
+;;; process without a window that prints waits until someone selects its
+;;; background window, so its output goes nowhere.
+
+#+genera
+(defun genera-run-solver (frame)
+  (process:process-run-function
+   "Tangram Solver"
+   #'(lambda ()
+       (let ((*standard-output* (make-broadcast-stream))
+             (*application-frame* frame))
+         (solve-problem frame)))))
+
+;;; Genera: Select 7 (the seven tans) goes back to the running Tangram, or
+;;; starts one; Genera's letters are taken, T is Terminal.  The select key
+;;; process wants a window back: the frame's, once Tangram has drawn it and
+;;; waits for input (selected earlier, it stays half drawn).  Making the tile
+;;; set takes minutes on an XL1200 (TANGRAM compares the tiles for
+;;; congruence), so Select 7 says so, and pressed again meanwhile it waits for
+;;; that Tangram instead of starting another.
+
+#+genera
+(defun tangram-window ()
+  (and *tangram-frame*
+       (eq (frame-state *tangram-frame*) :enabled)
+       (ignore-errors
+        (clim-internals::sheet-direct-mirror
+         (frame-top-level-sheet *tangram-frame*)))))
+
+#+genera
+(defvar *tangram-starting* nil)
+
+#+genera
+(defun select-tangram ()
+  (or (tangram-window)
+      (progn
+        (unless *tangram-starting*
+          (setq *tangram-starting* t)
+          (unwind-protect
+               (progn
+                 (tv:notify nil "Tangram is making its tile set: this takes a few minutes.")
+                 (tangram))
+            (setq *tangram-starting* nil)))
+        (loop repeat 3000
+              until (and (tangram-window)
+                         *process*
+                         (string-equal (scl:process-whostate *process*) "User Input"))
+              do (sleep 0.1))
+        (tangram-window))))
+
+#+genera
+(tv:add-select-key #\7 '(select-tangram) "Tangram" t t)
 

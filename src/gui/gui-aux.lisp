@@ -94,6 +94,43 @@
           (return nil))))))
   
 
+;;; Genera's CLIM 2.0 has no SELECT-FILE.  Loading offers a menu of the files of
+;;; type PATTERN in Tangram's PROBLEMS directory (newest versions), saving asks
+;;; for a pathname there.  DIRECTORY is "tangram:", Tangram's top directory,
+;;; where the other Lisps' file dialogs start; the problems are below it.
+
+#+genera
+(defun file-selector (title directory pattern &key save)
+  (declare (ignore directory))
+  (with-application-frame (frame)
+    (let* ((dir (cl-user::tangram-subdirectory '("problems")))
+           (default (make-pathname :name (if save "NEW" :wild)
+                                   :type (string-upcase pattern)
+                                   :version :newest :defaults dir)))
+      (if save
+          (let ((file default)
+                (stream (frame-standard-input frame)))
+            (accepting-values (stream :own-window t :label title)
+              (setq file (accept 'pathname :stream stream :prompt "File"
+                                           :default file)))
+            (when (and file
+                       (or (not (probe-file file))
+                           (notify-user frame (format nil "Overwrite ~A?" file)
+                                        :style :question)))
+              file))
+          (let ((files (sort (directory default) #'string-lessp
+                             :key #'pathname-name)))
+            (if files
+                (menu-choose (mapcar #'(lambda (file)
+                                         (cons (string-capitalize (pathname-name file))
+                                               file))
+                                     files)
+                             :label title)
+                (progn
+                  (notify-user frame (format nil "No .~A files in ~A" pattern dir)
+                               :style :error)
+                  nil)))))))
+
 #+:mcl
 (defmacro mcl-pane (&body body)
   `(outlining ()
@@ -185,4 +222,5 @@
 
 #-:lispworks
 (defmacro with-correct-clipping ((stream) &body body)
-  body)
+  (declare (ignore stream))
+  `(progn ,@body))

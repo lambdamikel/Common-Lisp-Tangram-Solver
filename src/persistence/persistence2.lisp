@@ -1,4 +1,4 @@
-;;; -*- Mode: Lisp; Syntax: Ansi-Common-Lisp; Package: PERSISTENCE-MANAGER; Base: 10 -*-
+;;; -*- Mode: Lisp; Syntax: Ansi-Common-Lisp; Package: TANGRAM-PERSISTENCE-MANAGER; Base: 10 -*-
 
 (in-package tangram-persistence-manager)
 
@@ -27,6 +27,9 @@
 		'vector))
       big-vector)))
 
+;;; Genera: not inline, or SETF of BVREF expands the inline function instead
+;;; of calling (SETF BVREF)
+#-genera
 (declaim (inline bvref))
 
 (defun bvref (big-array index)
@@ -35,6 +38,7 @@
     (svref (svref (big-vector-arrays big-array) subarray-index)
            index-of-rest-array)))
 
+#-genera
 (declaim (inline (setf bvref)))
 
 (defun (setf bvref) (new-value big-array index)

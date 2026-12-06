@@ -374,8 +374,14 @@
    WITH-ROTATION)
   (:shadowing-import-from clim
 			  PATHNAME TRUENAME
-			  BOOLEAN 
-			  INTERACTIVE-STREAM-P))
+			  BOOLEAN
+			  INTERACTIVE-STREAM-P)
+  ;; Genera: CLIM-LISP has CLIM's own stream functions, which work on Lisp
+  ;; streams too, and they conflict with COMMON-LISP's
+  #+genera
+  (:shadowing-import-from clim-lisp
+			  CLOSE STREAMP INPUT-STREAM-P OUTPUT-STREAM-P OPEN-STREAM-P
+			  STREAM-ELEMENT-TYPE WITH-OPEN-STREAM))
 
 
 

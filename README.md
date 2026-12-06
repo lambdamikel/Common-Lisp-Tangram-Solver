@@ -16,6 +16,8 @@ Linux, but it is known to run on a M1 Silicon Mac as well (see below).
 Here is a [2003 poster about the project, in
 German](tangram-poster.pdf), and here my [European Lisp Symposium '21
 paper](tangram-paper.pdf), as well as the [slides of the talk.](tangram-talk.pdf)
+The paper is an extended, revised version from December 2026: an addendum
+describes the [solver improvements](#solver-improvements-2026) below.
 
 ![poster](pics/poster.jpg)
 
@@ -46,6 +48,9 @@ if "Show Thinking" is unchecked, and ~6 minutes and 30 seconds with
 ![Standard Solution 1](src/problems/standard1.jpg)
 ![Standard Solution 2](src/problems/standard2.jpg) 
 
+(2026: with the "corner first" search, the standard problem takes about two
+seconds, see [Solver Improvements](#solver-improvements-2026) below.)
+
  Other problems are much faster. The solver frequently finds
 innovative solutions. Problems in `.tan` format are
 [`src/problems`](./src/problems) folder.
@@ -62,6 +67,67 @@ incompleteness. It is performing much better by now!
 The geometric substrate support functions were written by the author
 during his computer science master and PhD endeavors, from 1996 to
 2003.
+
+## Solver Improvements (2026)
+
+In December 2026, while porting the solver to a Symbolics Lisp machine
+([below](#the-tangram-solver-on-a-symbolics-lisp-machine-2026)), Claude Code
+found two bugs in the search and made it much faster. The changes are in
+[`src/main/covering4.lisp`](src/main/covering4.lisp) and apply to all Lisps.
+
+**Corner first.** At every step, the search used to try every remaining tile,
+in every orientation, along every edge of the area still to be covered. Now it
+picks the sharpest convex corner of that area, say a 45 degree tip, and tries
+only the tiles that can fill that corner:
+
+- Every solution has to fill that corner with some tile, and that tile has a
+  corner of its own exactly there (a straight tile edge cannot bend around a
+  tip), with an edge along the border. So trying all the ways to fill this one
+  corner loses no solution.
+- What goes away is redundancy. The old search could build the same covering
+  in many orders (up to 7! = 5040 for seven tiles), each of them a branch of
+  its own, and it tried placements all along the border. Now the corners
+  dictate the order, and each step has few candidates: no square fits into a
+  45 degree tip.
+- The sharpest corner is the most constrained place, so it has the fewest
+  candidates. This is the "most constrained first" rule of exact cover solvers
+  (and of people solving Sudokus).
+
+The geometric heuristics stay as they were: placements that leave a fragment
+too small for every remaining tile are discarded, and the compactness ranking
+orders the candidates at the corner. `*corner-first-p*` set to `nil` gives the
+old search.
+
+In SBCL 2.2.9 on an Intel i7-9700, with "Show Thinking" off:
+
+| Problem | Old search | Corner first |
+|---|---|---|
+| Standard problem (the square of all seven tiles) | no solution after 15 minutes | 2.0 s |
+| `bookproblem.tan` | no solution after 2 minutes | 2.1 s |
+| `standard.tan` (its problem) | no solution after 2 minutes | 2.1 s |
+| `megaproblem.tan`, its three problems | no solution after 2 minutes | 0.3, 2.1 and 2.1 s |
+| 150 random seven-tile figures | 35 solved within 3 s each | all solved, 1.4 s on average, 16 s at most |
+
+The old search's times depended on the Lisp: in LispWorks it solved the
+standard problem in about four minutes (see above), in SBCL not in fifteen.
+The first bug below is one reason.
+
+**Bugs fixed.**
+
+- The search lost placements. `find-covering` sorted the candidate placements
+  of a step with `(subseq (sort alignments ...) 0 (length alignments))`.
+  `sort` is destructive, so after it the variable `alignments` points to the
+  cons that used to be first, somewhere inside the sorted list, and `length`
+  counted only from there to the end. So `subseq` dropped a random part of the
+  lower ranked placements at every step, which part depending on the Lisp's
+  `sort`. The search could miss solutions and report that there were none.
+  The length is taken before sorting now.
+- "All Solutions" unchecked did not stop the search at the first solution:
+  `(return-from do-it nil)` left only the branch that had found it. Now the
+  first solution ends the search, and the display shows it.
+- Two small GUI fixes: after Load, the problems pane shows the loaded
+  problems, and `with-correct-clipping` for Lisps other than LispWorks
+  expanded into its body as a list, which is not a form.
 
 ## Installation (Windows, Linux, Mac)
 
@@ -121,6 +187,35 @@ manual.](http://www.lispworks.com/documentation/lw71/DV/html/delivery-167.htm)
 Lisp hacker `Lispm` (Rainer Joswig) has [successfully delivered the
 application with his Apple Silicon Mac with M1 processor under 64bit ARM
 Linux.](https://twitter.com/RainerJoswig/status/1369401013308973060).
+
+## The Tangram Solver on a Symbolics Lisp Machine (2026)
+
+![The Tangram solver on Genera 8.3: a solution of the first problem of megaproblem.tan, found in about 15 minutes](pics/genera-1.png)
+
+The solver also runs on Genera 8.3 and its CLIM 2.0 on a Symbolics XL1200, here
+the [Symbolics XL1200 core](https://github.com/MiSTer-devel/Symbolics-XL1200_MiSTer)
+for the MiSTer FPGA. The problem files are portable: the `.tan` files saved by
+LispWorks on Windows load on the Lisp machine. On the black and white console
+the tiles' colours become stipples. The XL1200 is much slower than a PC: the
+seven-tile problem in the picture, the first of `megaproblem.tan`, took about
+15 minutes (with "Show Thinking" and "All Solutions" off).
+
+To run it, restore the distribution of
+[Symbolics-XL1200-Programs](https://github.com/lambdamikel/Symbolics-XL1200-Programs)
+(or copy the sources with [`src/genera-upload.sh`](src/genera-upload.sh)), then
+in a Lisp Listener:
+
+```
+Load File SYS:CONTRIBUTED;TANGRAM;TANGRAM-GENERA-SYSDCL.LISP
+(fcl-user::load-tangram)
+```
+
+Select 7 starts Tangram (making the tile set takes a few minutes). Load offers
+the problems of [`src/problems/windows`](src/problems/windows).
+[GENERA.md](GENERA.md) describes what the port changed.
+
+The port also led to the [solver improvements](#solver-improvements-2026)
+above, for all Lisps.
 
 # Acknowledgements
 
