@@ -1,0 +1,717 @@
+
+\documentclass[format=sigconf]{acmart}
+
+\usepackage{url}
+\usepackage{subfigure}
+\usepackage{mathrsfs}
+\usepackage{tikz}
+\usepackage{etoolbox}
+
+% The ACM reference format counts the pages of the published paper, not
+% the addendum (two occurrences: journal and proceedings format)
+\makeatletter
+\patchcmd{\@mkbibcitation}{\ref{TotPages}~\@pages@word}{5~pages}{}{}
+\patchcmd{\@mkbibcitation}{\ref{TotPages}~\@pages@word}{5~pages}{}{}
+% and cites it as published, without the subtitle of this version
+\patchcmd{\@mkbibcitation}{\ifx\@subtitle\@empty. \else: \@subtitle. \fi}{. }{}{}
+% (ELS is not an ACM publication; the published version has no publisher)
+\patchcmd{\@mkbibcitation}{ACM, New York, NY, USA}{}{}{}
+\patchcmd{\@mkbibcitation}{\unskip, 5~pages}{\unskip\ 5~pages}{}{}
+\makeatother
+
+\AtBeginDocument{%
+  \providecommand\BibTeX{{%
+    \normalfont B\kern-0.5em{\scshape i\kern-0.25em b}\kern-0.8em\TeX}}}
+
+%\setcopyright{rightsretained}
+%\copyrightyear{2021}
+
+%\acmConference[ELS '21]{ELS '21: European Lisp Symposium}{May 03--04, 2021}{Everywhere (Virtual)}
+%\acmBooktitle{ELS '21: European Lisp Symposium, May 03--04, 2021, Everywhere (Virtual)}
+%\acmSubmissionID{}
+%\acmYear{}
+%\acmDOI{}
+%\acmPrice{}
+
+%\citestyle{acmauthoryear}
+
+
+\bibliographystyle{plainnat}
+\acmConference[ELS’21]{the 14th European Lisp Symposium}{May 03--04 2021}{Online, Everywhere}
+\acmDOI{10.5281/zenodo.4711456}
+\acmYear{2021}
+\acmISBN{}
+\setcopyright{rightsretained}
+\copyrightyear{2021}
+
+\begin{document}
+
+\title{A Tangram Puzzle Solver in Common Lisp}
+\subtitle{Extended, Revised Version (December 2026)}
+
+\author{Michael Wessel}
+\email{lambdamikel@gmail.com}
+\affiliation{%
+  \institution{Lambda @ Home}
+  \streetaddress{}
+  \city{Palo Alto}
+  \state{California}
+  \country{USA}
+  \postcode{94306}
+}
+
+\renewcommand{\shortauthors}{Michael Wessel}
+
+\begin{abstract}
+
+In this demo, we present a Common Lisp program capable of solving
+arbitrary geometric tiling problems. Well-known examples of such
+problems are Tangram puzzles. The program is implemented in Common
+Lisp, using the Common Lisp Interface Manager (CLIM) for its GUI. It
+consists of an editor and solver. We describe and demo the program and
+comment on its implementation as well as employed techniques to make
+the approach feasible.
+
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+   <concept>
+       <concept_id>10010147.10010178.10010205.10010208</concept_id>
+       <concept_desc>Computing methodologies~Continuous space search</concept_desc>
+       <concept_significance>500</concept_significance>
+       </concept>
+   <concept>
+       <concept_id>10010147.10010178.10010205.10010207</concept_id>
+       <concept_desc>Computing methodologies~Discrete space search</concept_desc>
+       <concept_significance>500</concept_significance>
+       </concept>
+   <concept>
+       <concept_id>10010147.10010178.10010205.10010208</concept_id>
+       <concept_desc>Computing methodologies~Continuous space search</concept_desc>
+       <concept_significance>300</concept_significance>
+       </concept>
+   <concept>
+       <concept_id>10003752.10010061.10010063</concept_id>
+       <concept_desc>Theory of computation~Computational geometry</concept_desc>
+       <concept_significance>500</concept_significance>
+       </concept>
+   <concept>
+       <concept_id>10002950.10003624.10003625.10003626</concept_id>
+       <concept_desc>Mathematics of computing~Combinatoric problems</concept_desc>
+       <concept_significance>500</concept_significance>
+       </concept>
+   <concept>
+       <concept_id>10002950.10003705.10003707</concept_id>
+       <concept_desc>Mathematics of computing~Solvers</concept_desc>
+       <concept_significance>500</concept_significance>
+       </concept>
+   <concept>
+       <concept_id>10003120.10003121.10003124.10010865</concept_id>
+       <concept_desc>Human-centered computing~Graphical user interfaces</concept_desc>
+       <concept_significance>500</concept_significance>
+       </concept>
+   <concept>
+       <concept_id>10003120.10003121.10003129.10011756</concept_id>
+       <concept_desc>Human-centered computing~User interface programming</concept_desc>
+       <concept_significance>500</concept_significance>
+       </concept>
+   <concept>
+       <concept_id>10010147.10010178.10010187.10010197</concept_id>
+       <concept_desc>Computing methodologies~Spatial and physical reasoning</concept_desc>
+       <concept_significance>500</concept_significance>
+       </concept>
+ </ccs2012>
+\end{CCSXML}
+
+\ccsdesc[500]{Computing methodologies~Discrete space search}
+\ccsdesc[300]{Computing methodologies~Continuous space search}
+\ccsdesc[500]{Theory of computation~Computational geometry}
+\ccsdesc[500]{Mathematics of computing~Combinatoric problems}
+\ccsdesc[500]{Mathematics of computing~Solvers}
+\ccsdesc[500]{Human-centered computing~Graphical user interfaces}
+\ccsdesc[500]{Human-centered computing~User interface programming}
+\ccsdesc[500]{Computing methodologies~Spatial and physical reasoning}
+
+\keywords{Tiling problems, Tangram, Search, Common Lisp, Heuristics, Common Lisp Interface Manager (CLIM), Geometrical Reasoning, Computational Geometry, NP-Hard Problems}
+
+\maketitle
+
+\section{Introduction}
+
+Geometric tiling problems have always fascinated humanity. Tiling
+problems occur naturally in many domains, from bathroom floor designs,
+over new forms of matter organized in quasicrystals via Penrose
+tilings \cite{quasicrystal, quasicrystalbook}, to Turing-complete
+Domino systems used for establishing undecidability of computational
+problems. Tiling problems also provide for entertaining and
+challenging leisure time activities in the form of dissection puzzles,
+most prominently, Tangram puzzles \cite{tangrampuzzle}.
+
+A program capable of solving arbitrary finite -- and hence decidable
+-- tiling problems could be of great practical utility.  The long term
+goal of this endeavor is to create a program capable of solving
+Penrose tilings, as shown in Fig.\ref{fig:penrose}. However, the more
+modest goal of solving Tangram puzzles was selected as a first
+milestone on this journey. A first version of this program was running
+in 2003 \cite{tangramoriginal}. Given the tremendous advances in
+computer performance since 2003, the author was curious whether the
+program would be more successful in finding solutions, and hence
+resurrected, refursbished, and reworked the heuristics of the original
+program. 
+
+\begin{figure}[t!]
+  \centering
+ \subfigure{\includegraphics[width=0.45\linewidth]{tiles.png}} 
+ \subfigure{\includegraphics[width= 0.5\linewidth]{problems.jpg}}
+  \caption{Tangram Tiles \& Tangram Problems with Solutions} 
+  \label{fig:tangram}
+\end{figure}
+
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.65\linewidth]{penrose.png}
+  \caption{Penrose Tiling (Source: Wikipedia, CC)} 
+  \label{fig:penrose}
+\end{figure}
+
+\noindent The set of standard Tangram tiles and some problems and
+their solutions are shown in Fig.\ref{fig:tangram}. Only the outline
+(silhouette) of the problem polygon is given, and the goal is to cover
+(or partition) the silhouette polygon completely with the available
+tile polygons, such that tiles do not overlap. Naturally, tiles can
+can be translated, rotated, and reflected. In a standard Tangram 
+problem, each tile must be used exactly once. 
+
+Unlike many other classic search problems (8-Queens, Othello,
+Checkers, \ldots), which are standard AI textbook examples these days
+\cite{norvig}, the geometric tiling problem addressed here is
+considerably more complex from an implementation point of view, given
+its geometric nature. 
+
+\section{Solving Geometric Tiling Problems} 
+
+
+\begin{figure}[t!]
+  \centering
+  \includegraphics[width=\linewidth]{space.png}
+  \caption{Solving Tiling Problems by Geometric Search} 
+  \label{fig:search}
+\end{figure}
+
+Given a set of tiles $\mathscr{T}$ such as the standard Tangram tiles
+shown in Fig.\ref{fig:tangram}, and the outline (silhouette) of a
+tiling problem (note that the concrete arrangements of tiles that
+constitute its outline is unknown), one way of solving a tiling
+problem is by geometric search.
+
+The search space and process is illustrated in
+Fig.\ref{fig:search}. Starting with the initial problem polygon as the
+current configuration polygon (grey root at the top in
+Fig.\ref{fig:search}), possible successor configuration polygons are
+generated by finding possible alignments of all the remaining tiles
+$\mathscr{T}$ with the problem polygon $\mathscr{C}$ . Each aligned
+polygon tile is then subtracted from the current configuration
+polygon. The search continues with the remainder of the configuration
+polygon, until it is empty, and has hence been completely covered -- a
+solution to the tiling problem has been found. Depending on the tiling
+problem, for Tangram puzzles it is required that each tile must be
+used exactly once, but the solver can also search for solutions that
+admit less tiles or allow multiple copies of the same tile to be used
+(e.g., for Penrose tilings).
+
+Note that the current configuration polygon is potentially split into
+multiple components, as illustrated with the bottom configuration in
+Fig.\ref{fig:search}. In our solver, a configuration $\mathscr{C}$
+hence consists of a set of (not necessarily convex) polygons without
+holes, and their union represents the remaining area that still needs
+to be partitioned: $\mathscr{C} = \{ \mathscr{P}_1, \ldots,
+\mathscr{P}_n \}$.
+
+A central function in every search algorithm is the successor state
+generator. Here, given a selected tile and the current configuration,
+the function \texttt{find-possible-alignments} finds reasonable ways
+of aligning a tile with a configuration, and returns a set of
+successor configurations: $\mathscr{SC} =\{ \mathscr{C}_1, \ldots,
+\mathscr{C}_n \}$). The search is performed either depth-first or
+breadth-first. As a central heuristics, the successor generator will
+always try to align a tile with the outer edges of the current
+configuration -- this is a strategy that humans use when solving
+Jigsaw puzzles, but it would probably fail for Penrose tilings.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{alignment.png}
+  \caption{Generating Successor Configurations} 
+  \label{fig:alignment}
+\end{figure}
+
+\noindent The number of potential successor configurations $\beta$
+(branching factor) can be very large, and for given configuration
+$\mathscr{C}$ with a set of (remaining) tiles $\mathscr{T}$ given by
+the formula
+
+\begin{equation*} 
+  \beta = \sum_{c \in \mathscr{C}}{ \sum_{t \in \mathscr{T}}{ \# \ \mathtt{\mbox{find-possible-alignments}}(t,c)}} 
+\end{equation*}
+
+\noindent Heuristics are essential in order to make the search
+succeed. Three types of selection heuristics are used to advise the
+search as follows:
+
+\begin{description}
+\item[Component selection heuristic:] which of the component polygons 
+  is tackled next? 
+\item[Tile selection heuristic:] which of the remaining tiles will be
+  tried next for alignment with the selected component polygon? 
+\item[Successor configuration selection heuristic:] for the selected
+  component polygon and tile, which of the generated potential
+  successor configurations (see Fig.\ref{fig:search}) will be tried next?  
+\end{description}
+
+\noindent These heuristics are implemented as scoring functions,
+calculating geometric characteristic of polygons such as polygon area,
+number of polygon components, and compactness, which is defined as the
+ratio of the polygon area to the area of a circle with the same
+perimeter. These are passed as \texttt{:key} arguments to the
+\texttt{sort} function for prioritization of the generated successor
+configurations, i.e., the \emph{ordered} set $\mathscr{SC} =\{
+\mathscr{C}_1, \ldots, \mathscr{C}_n \}$). Configurations
+$\mathscr{C}_i$ that yield higher scores are prioritized in the
+search. Two configurations are considered equal in this set if
+they are \textit{congruent.}
+
+We have implemented and experimented with an array of different
+geometric functions for these three types of heuristics and found a
+configuration that ensures that many Tangram problems can be solved in
+a reasonable amount of time.
+
+The computation of successor configurations / possible alignments is
+illustrated in Fig.\ref{fig:alignment}. For a given tile $t \in
+\mathscr{T}$ and configuration polygon $c \in \mathscr{C}$, all
+possible pairings of segments from the configuration polygon and the
+tile polygon are considered. Each such segment pair can result in a
+potential successor configuration.  For a chosen pair of segments, the
+tile polygon is first translated and rotated to match the orientation
+of the configuration segment, and then translated onto the
+configuration polygon. If the transformed tile polygon then happens to
+lie completely on the inside of the configuration polygon (note that
+it may also overlap or lie fully on the outside as a result of the
+transformation), then the transformed tile polygon is subtracted from
+the configuration polygon, yielding a new successor configuration
+polygon. Polygon subtraction might result in several (disconnected or
+only connected over a shared single vertex, i.e., touching in a point)
+component polygons.
+
+\begin{figure}[t!]
+  \centering
+  \includegraphics[width=\linewidth]{editor1.png}
+  \caption{Tangram Problem Editor} 
+  \label{fig:editor}
+\end{figure}
+
+As a further complication, note that in order to accommodate for
+\emph{reflections}, the individual tiles in the tile set $\mathscr{T}
+= \{ \mathscr{T}_1, \ldots, \mathscr{T}_n \}$ are actually sets of
+polygons themselves -- each tile $\mathscr{T}_i$ consist of a set of
+(simple) non-congruent polygons which are its \emph{reflected
+  variants}. Hence, $\mathscr{T}_i = \{ \mathscr{TV}_{i,1} \ldots,
+\mathscr{TV}_{i,m} \}$, and the solver ensures that only one variant
+is used of each tile. Note that $ \# \ \mathscr{T}_i = 1$ for all but
+the parallelogram tile.
+
+\section{The Tangram Solver Application} 
+
+The GUI of the solver is written using the Common Lisp Interface
+Manager, CLIM \cite{clim, clim2}. The standard workflow for using the 
+program is the following:
+
+\begin{enumerate}
+
+\item The graphical editor, see Fig.\ref{fig:editor}, offers rapid
+  construction of Tangram problems. First, an active set of
+  (construction) tiles is determined from the “Available Tile Sets”
+  pane. The selected tile set then appears on the right side pane of
+  the editor, from where they can be pulled into the editor area. Once
+  in the editor area, tiles can be moved around, rotated (by 45
+  degrees), reflected, etc. CLIM gestures and context menus are
+  available on the tiles. An active adaptive grid for proper alignment
+  makes precise problem construction a breeze.
+ 
+\item Once the arrangement is complete, the “Problem” button is pushed
+  to record a Tangram problem. Only the polygon outline of the
+  arrangement is recorded, not the tiles and their actual
+  arrangements. The constructed problem appears in the “Available
+  Problems” pane, see Fig.\ref{fig:library}. From there, context menus
+  for selecting and deleting the problem are available.
+
+\item To start the problem solver, first the desired options are
+  determined (whether to compute all solutions or only one, and if all
+  tiles, fewer or more tiles are admissible). Then, the “Solve!”
+  button starts the engine. If “Show Thinking” is checked, the tiling
+  process is visualized and the program’s progress can be witnessed,
+  see Fig.\ref{fig:solver}. Visualizing the program at work comes with
+  some performance penalties, but is very helpful for judging the
+  effectiveness of the solver’s heuristics. The solver can be stopped
+  at any time. Computed solutions show up in the “Known Solutions”
+  pane visible in Fig.\ref{fig:solver} as soon as they are found.
+
+\end{enumerate} 
+
+
+
+\begin{figure}[t!]
+  \centering
+  \includegraphics[width=\linewidth]{editor2.png}
+  \caption{Tangram Problem Library} 
+  \label{fig:library}
+\end{figure}
+
+\noindent The usual convenience functions are offered as well; e.g.,
+problems and solutions can be saved to (and loaded from) disk, and so
+forth.
+
+\subsection{Performance} 
+
+We haven't conducted extensive performance evaluations yet, but let us
+consider the Tangram problem in Fig.\ref{fig:library}. 
+
+\begin{itemize}
+\item With the
+heuristics enabled, an older 2012 iCore 7-2670QM 2.2 Ghz Xenial Ubuntu
+PC with 8 GBs of RAM finds the first (dozen) solutions after 10
+seconds, see Fig.\ref{fig:unexpected}. 
+
+\item With the heuristics disabled, the author stopped the search
+  after 1.25 hours with no solution so far, nicely demonstrating the
+  necessity of intelligent geometric heuristics for this approach,
+  even if these heuristics are expensive to compute due to their
+  geometric nature.
+\end{itemize}
+
+\begin{figure}[t!]
+  \centering
+  \includegraphics[width=\linewidth]{tangram.png}
+  \caption{Watching the Solver at Work} 
+  \label{fig:solver}
+\end{figure}
+
+\noindent It is interesting to note that the solver frequently finds
+creative, new solutions to problems, i.e. solutions that are different
+from the original tile arrangement used to construct the
+problem. Search sometimes leads to surprising and unexpected
+solutions. Novel solutions to standard Tangram problems from the
+Internet, e.g. the problems shown in Fig.\ref{fig:tangram}, are
+frequently found by the solver.  A concrete example of this is shown
+in Fig.\ref{fig:unexpected}, where the first solutions (in the “Known
+Solutions” pane) are clearly different from the tile arrangement that
+was used for constructing the problem silhouette shown in the editor
+in the first place.
+
+\section{Implementation Details} 
+
+The author has implemented the geometric substrate of the solver over
+a number of years as part of his CS master and PhD thesis' work, from
+1996 to 2003 \cite{WESSEL200975, WESSELDISS}. This base layer
+encompasses CLOS classes for geometric object representation
+(polygons, multiple-component polygons, lines, chains, points, 
+segments), and metric, topological and geometric basic functions and
+methods (computation of angle, length, orientation, area, and compactness 
+computation; line intersection, point-in-polygon test, methods for 
+polygon union, intersection and difference, etc.) 
+
+\begin{figure}[t!]
+  \centering
+  \includegraphics[width=\linewidth]{unexpected.png}
+  \caption{Unexpected Solutions found by the Solver} 
+  \label{fig:unexpected}
+\end{figure}
+
+Importantly, qualitative spatial relationships (Cohn’s well-known
+\textit{RCC8 relationships} \cite{RaCC92,rcc-survey, rcc1}) for
+polygons are used for determining if a pair of polygons are congruent
+(RCC8 relation \textit{Equal}), and if a candidate tile alignment is
+valid. Valid aligned tiles must be in a \textit{Tangential Proper Part
+  Inverse} relation like in Fig.\ref{fig:search}, unlike the invalid
+\emph{Proper Overlap} relation from Fig.\ref{fig:solver}.
+
+All of the geometric objects can be dynamically affected by nested
+transformation matrices, similar to the ones found in CLIM
+(\texttt{with-translation, with-rotation}). Rotating tiles causes
+float\-ing-point precision challenges, e.g., congruency tests might
+fail because of inaccuracies from cos, sin multiplications. Hence,
+floating point rounding and an epsilon equality predicate
+(\texttt{=-eps}) is employed to compensate for these inaccuracies --
+note that some rotations correspond to irrational numbers, which
+cannot be represented precisely by Common Lisp’s rational numbers. 
+
+Due to high-level support functions, the main covering algorithm and
+its heuristics are only $\approx$ 500 Lines of Code (LOC). However,
+the underlying geometric substrate implementation contributes
+$\approx$ 3400 LOC (not all of its functionality is being used
+though), plus another $\approx$ 1800 LOC for the CLIM GUI. There is
+also a library of general purpose helper functions over $\approx$ 1000
+LOC (only very few are being used); as a rough overall estimate, the
+application consists of $\approx$ 5000 LOC.
+ 
+The program is OpenSource under GPL3 \cite{sourcecode}, and a YouTube
+video of the program in action is available as well \cite{video}. The
+current version requires LispWorks (6 or 7) with CLIM, and runs on
+Windows, Linux, and Mac. Windows and Linux executables can be found in
+the GitHub repository as well \cite{sourcecode}.
+
+\section{Related \& Future Work} 
+
+This is a demo paper, so we do not attempt to survey the scientific
+literature on solving dissection or assembly puzzles in
+depth. However, we would like to present some pointers for the 
+interested reader for further study, and put our work into context and
+perspective.
+
+According to \cite{tangramcomp, tangramraster}, Tangram puzzles are an
+example of irregular shape packing problems, which are known to be
+NP-hard. Analyzing the computational complexity of special classes of
+(dissection) puzzles is an active field of computational geometry
+research; for example, it was shown only recently that symmetric
+assembly puzzles are NP-complete \cite{tangramnp}.
+
+A plethora of Tangram puzzle game programs and apps is available on
+the Internet; however, with the notable exceptions of \linebreak
+\cite{tangramprog1, tangramprog2, tangramprog3}, these programs are
+typically incapable of solving new Tangram problems (without resorting
+to pre-recorded solutions).
+
+The earliest approach for solving Tangram puzzles was given by Deutsch
+\& Hayes \cite{tangramold} in 1972. Similar to the author's program,
+their algorithm is geometric in nature, and geometric heuristics are
+proposed. An early neural network-based approach is presented in
+\cite{tangramneural}, and a solver utilizing raster-based mathematical
+morphology in \cite{tangramraster}, working on bitmap raster
+representations.  Interestingly, geometric search is not always the
+preferred line of attack for Tangram solving. In our opinion, it is
+the most straightforward and most intuitive method though.
+
+Our solver \cite{tangramoriginal} was developed without knowledge of
+previous work in the area, and precedes the papers \cite{tangramcomp,
+  tangramraster} as well as the programs \cite{tangramprog1,
+  tangramprog2, tangramprog3}. It presents a somewhat na\"ive
+approach, mimicking some aspects of human Tangram solving. As such,
+the performance is probably not as good as some of the algorithms
+presented in the literature, but an in-depth comparison has not been
+performed yet. Our program performs surprsingly well on many standard
+Tangram problems, but can certainly benefit from refined heuristics
+and future research. A more thorough comparison of our approach with
+algorithms and heuristics from the scientific literature should hence
+be undertaken in the near future. Moreover, a set of Tangram benchmark
+problems is available \cite{tangramcomp} and could be used for
+comparative performance and completeness evaluations in the future.
+
+One limitation of our current algorithm is that it does not
+accommodate for Tile scaling during the alignment process. The scale
+of the tiles could probably be computed as the square root of the
+quotient of the area of the silhouette polygon and the sum of the
+Tangram tile areas, assuming the presented problem has a
+solution. Another shortcoming of our current algorithm is that it
+cannot deal with polygons with holes; standard Tangram problems don't
+require polygons with holes, but Tangrams problems with holes exist
+as a variant of the game. 
+
+The author intends to develop this further, and will eventually also
+consider more complex tiling problems than Tangrams, especially the
+aforementioned Penrose tilings. More complex matching rules will have
+to be implemented then. A thorough effectiveness evaluation of the
+already implemented geometric heuristics on different problems should
+be conducted before proceeding with more sophisticated heuristics.
+
+Another action item is to port the application to SBCL and McCLIM
+\cite{mcclim}; currently, it requires LispWorks CLIM 2.
+
+\begin{acks}
+
+The author would like to thank Bernd Neumann for providing the initial
+motivation and funding for this work \cite{tangramoriginal}, the
+anonymous reviewers for thoughtful comments, and Rainer Joswig (aka
+Lispm) for compiling the application with LispWorks 7.1 on a Silicon
+M1 Mac and streamlining the sourcecode for LispWorks application
+delivery.
+
+\end{acks}
+
+%\vfill\null 
+%\pagebreak
+
+%\bibliographystyle{ACM-Reference-Format}
+\bibliography{struktur}
+
+\clearpage
+\appendix
+
+\section{Addendum (December 2026): Corner-First Search and Two Bug Fixes}
+
+\noindent\emph{This addendum was written in December 2026, after the
+  paper was published at ELS'21; apart from the subtitle, the paper
+  above is unchanged.} While porting
+the solver to Genera~8.3 on a Symbolics XL1200 Lisp machine (an FPGA
+re-implementation for the MiSTer platform [A4]), and
+running its core in SBCL, two bugs in the search were found with the
+help of Claude Code, an AI programming assistant, and the successor
+generator was changed to a \emph{corner-first} strategy that makes the
+solver much faster. The changes are in the repository
+\cite{sourcecode}.
+
+\subsection{Corner-First Successor Generation}
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}[scale=0.036]
+    \fill[gray!35] (0,0) -- (80,0) -- (40,40) -- cycle;
+    \draw[very thick] (0,0) -- (80,0) -- (40,40) -- (60,60) -- (40,80) -- (0,80) -- cycle;
+    \draw[dashed, thick] (80,0) -- (40,0) -- (40,40);
+    \draw[->, line width=1.6pt] (80,0) -- (58,22);
+    \draw (68,0) arc[start angle=180, end angle=135, radius=12];
+    \fill (80,0) circle[radius=1.8];
+    \node[below right] at (80,0) {$v$};
+    \node[right] at (64,18) {$s_v$};
+    \node at (60,6) {\scriptsize $45^\circ$};
+  \end{tikzpicture}
+  \caption{Corner first: $v$ is the sharpest convex vertex of the
+    configuration, $s_v$ the segment starting at $v$. Only alignments
+    with $s_v$ at $v$ are generated, such as the large triangle (grey)
+    or the medium triangle (dashed).}
+  \label{fig:corner}
+\end{figure}
+
+\noindent Recall from Sec.~2 that the successor generator aligns every
+remaining tile $t \in \mathscr{T}$, in every variant, with every
+segment of every component polygon $c \in \mathscr{C}$, which gives the
+branching factor $\beta$. Corner first restricts this to a single
+segment, see Fig.~\ref{fig:corner}. Let $v$ be the \emph{sharpest
+  convex vertex} of the configuration, i.e., the vertex with the
+smallest interior angle $\alpha_v < 180^\circ$ among the vertices of
+the component polygons, let $P \in \mathscr{C}$ be its polygon, and
+$s_v$ the segment of $P$ that starts at $v$ ($P$ oriented
+counterclockwise). Only the alignments of tile segments with $s_v$ at
+$v$ are generated, so the branching factor becomes
+
+\begin{equation*}
+  \beta' = \sum_{t \in \mathscr{T}}{ \# \ \mathtt{\mbox{find-possible-alignments}}(t,s_v)}
+\end{equation*}
+
+\noindent This loses no solution. \emph{In every solution of
+  $\mathscr{C}$, some tile has a vertex at $v$ and an edge along $s_v$
+  that starts at $v$:} points of $s_v$ arbitrarily close to $v$ are
+covered by tiles, and as there are finitely many, one tile $T$ covers
+points of $s_v$ arbitrarily close to $v$, and hence (being closed) $v$
+itself. If $v$ were an inner point of $T$ or of one of its edges, $T$
+would contain a half disc around $v$, which does not fit into the
+wedge of angle $\alpha_v < 180^\circ$ that $P$ forms at $v$; so $v$ is
+a vertex of $T$. Near $v$, $T$ is a wedge inside the wedge of $P$, and
+it contains points of the ray $s_v$; so one of its edges lies on $s_v$
+and starts at $v$. Aligning this edge of $T$ with $s_v$ is one of the
+alignments generated for $s_v$, and the rest of the solution covers
+the remaining configuration. By induction over the search depth, the
+depth-first search still finds every solution (up to the congruence
+filtering it performed before).
+
+The speedup has two sources. Each step has far fewer successors: at a
+$45^\circ$ vertex, only the tiles with a $45^\circ$ corner fit (the
+five triangles and the parallelogram, not the square), and only along
+one segment instead of all. And the old generator could construct the
+same tiling in many orders, up to $n!$ for $n$ tiles, each a branch of
+the search tree of its own; now the corners dictate the order in which
+the tiles of a tiling are placed. Choosing the most constrained place
+first is the \emph{fail-first} principle [A1], or \emph{minimum
+  remaining values} heuristic [A3], of constraint satisfaction, and the
+column choice of Knuth's \emph{Dancing Links} algorithm for exact
+cover [A2].
+
+Corner first also selects the component polygon (the one with $v$).
+The other heuristics of Sec.~2 remain: successor configurations that
+leave a component polygon smaller than every remaining tile are
+discarded, and the compactness-based scoring orders the successors at
+the corner. A global variable, \texttt{*corner-first-p*}, switches back
+to the old generator.
+
+\subsection{Two Bugs}
+
+\begin{description}
+\item[Lost successors.] The successor configurations of a search step
+  were prioritized with
+{\small
+\begin{verbatim}
+(subseq (sort alignments #'tuple-> :key #'caar)
+        0 (length alignments))
+\end{verbatim}
+}
+  \noindent As \texttt{sort} is destructive, \texttt{alignments} then
+  refers to the cons cell that held the formerly first element, now
+  somewhere inside the sorted list, and \texttt{length} counts only
+  the rest of the list from there. So \texttt{subseq} silently dropped
+  a part of the lower ranked successors in every step; in the worst
+  case, all but the best one. The search was incomplete and could
+  report that there is no solution where there is one, and as the
+  dropped part depends on the Lisp's \texttt{sort}, the search went
+  differently in every Lisp. The length is now computed before
+  sorting.
+\item[``All Solutions'' unchecked] did not stop the search at the
+  first solution: the \texttt{return-from} left only the branch that
+  had found it, and the search went on.
+\end{description}
+
+\subsection{Results}
+
+\begin{table}[h]
+  \caption{Time to the first solution, without ``Show Thinking'', in
+    SBCL 2.2.9 on an Intel i7-9700}
+  \label{tab:results}
+  \begin{tabular}{lrr}
+    \toprule
+    Problem & Old search & Corner first \\
+    \midrule
+    Standard (square) & $>$ 15 min & 2.0 s \\
+    Fig.~\ref{fig:library} & $>$ 2 min & 2.1 s \\
+    \texttt{megaproblem.tan} 0 & $>$ 2 min & 0.3 s \\
+    150 random & 35 in 3 s each & all, avg.~1.4 s \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\noindent Table~\ref{tab:results} compares the old and the new search,
+both with the bugs fixed, on the solver core in SBCL (without the
+GUI). The random problems are the silhouettes of random arrangements
+of the seven tiles on a grid, rotated by multiples of $90^\circ$;
+corner first solved each of them in at most 16.2 seconds. Corner first is not better on every problem: on
+one of the random problems, the old search needed 9 search nodes,
+corner first 441.
+
+The old search's luck depended on the Lisp. In LispWorks, it found the
+first solutions to the problem of Fig.~\ref{fig:library} in 10 seconds
+(Sec.~3.1) and solved the standard problem in about four minutes; in
+SBCL, on a faster machine, it found neither within minutes. The order
+of equally scored successors depends on the Lisp's \texttt{sort}, and
+so did, through the first bug, the dropped successors.
+
+On the Symbolics XL1200 under Genera~8.3, which runs the solver
+roughly 1000 to 3000 times slower than SBCL on the PC, corner first
+solves the first problem of \texttt{megaproblem.tan} in about 15
+minutes; before, the old search had found no solution to a five-tile
+problem within 70 minutes.
+
+\subsection*{References for the Addendum}
+
+{\small
+\begin{list}{}{\setlength{\leftmargin}{2.4em}\setlength{\labelwidth}{2.2em}\setlength{\labelsep}{0.2em}}
+\item[{[A1]}] Robert M. Haralick and Gordon L. Elliott. Increasing
+  tree search efficiency for constraint satisfaction problems.
+  \emph{Artificial Intelligence}, 14(3):263--313, 1980.
+\item[{[A2]}] Donald E. Knuth. Dancing links. In \emph{Millennial
+    Perspectives in Computer Science}, pages 187--214. Palgrave, 2000.
+\item[{[A3]}] Stuart Russell and Peter Norvig. \emph{Artificial
+    Intelligence: A Modern Approach}, 4th edition. Pearson, 2020.
+\item[{[A4]}] Symbolics XL1200 core for the MiSTer FPGA.
+  \url{https://github.com/MiSTer-devel/Symbolics-XL1200_MiSTer}.
+\end{list}}
+
+\end{document}
+\endinput

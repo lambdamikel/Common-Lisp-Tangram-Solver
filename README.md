@@ -17,7 +17,8 @@ Here is a [2003 poster about the project, in
 German](tangram-poster.pdf), and here my [European Lisp Symposium '21
 paper](tangram-paper.pdf), as well as the [slides of the talk.](tangram-talk.pdf)
 The paper is an extended, revised version from December 2026: an addendum
-describes the [solver improvements](#solver-improvements-2026) below.
+describes the [solver improvements](#solver-improvements-2026) below. Its
+LaTeX source is in [`paper/`](paper/).
 
 ![poster](pics/poster.jpg)
 
@@ -147,6 +148,11 @@ Linux.](https://twitter.com/RainerJoswig/status/1369401013308973060).
 
 Here are the [provided executables for Linux32 and
 Windows.](./builds/)
+
+They were built in 2021, before the [solver
+improvements](#solver-improvements-2026) of 2026. For those, build the
+application from the sources with LispWorks (`build-tangram-lw61.sh` or
+`.bat`), or load it as described below.
 
 ## Loading / Usage 
 
