@@ -18,7 +18,10 @@ German](tangram-poster.pdf), and here my [European Lisp Symposium '21
 paper](tangram-paper.pdf), as well as the [slides of the talk.](tangram-talk.pdf)
 The paper is an extended, revised version from December 2026: an addendum
 describes the [solver improvements](#solver-improvements-2026) below. Its
-LaTeX source is in [`paper/`](paper/).
+LaTeX source is in [`paper/`](paper/). [`RELATED-WORK.md`](RELATED-WORK.md)
+is a survey of what others have done on solving Tangrams by computer, from
+1972 to 2026, and of how this solver relates to it (compiled with Claude in
+December 2026).
 
 ![poster](pics/poster.jpg)
 
