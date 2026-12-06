@@ -21,7 +21,14 @@ describes the [solver improvements](#solver-improvements-2026) below. Its
 LaTeX source is in [`paper/`](paper/). [`RELATED-WORK.md`](RELATED-WORK.md)
 is a survey of what others have done on solving Tangrams by computer, from
 1972 to 2026, and of how this solver relates to it (compiled with Claude in
-December 2026).
+December 2026). It includes a survey of public Tangram solver
+implementations, about 60 of which were read. None of them is complete,
+works without a grid and takes arbitrary tile sets, as this solver does;
+the closest ones stop at the first solution, use floating point with
+tolerances, or are limited to the seven standard tans on a 45° lattice. As
+far as the survey could find, no other implementation branches only on the
+sharpest corner of the remaining area (corner first), or uses qualitative
+spatial relations (RCC8).
 
 ![poster](pics/poster.jpg)
 

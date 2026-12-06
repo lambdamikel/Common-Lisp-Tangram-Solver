@@ -31,7 +31,7 @@ Knuth gives no Tangram algorithm in any source searched. The Art of Computer Pro
 - raster heuristics since 2019;
 - since 2024, generative networks, robot policies and LLM benchmarks. On the LLM benchmarks the best frontier multimodal model produces valid assemblies for less than a quarter of figures.
 
-Every ingredient of the author's solver has precedent: most-constrained-first branching, placement anchored at corners, edge matching, and topological containment tests. But no published description was found of branching only on the sharpest convex vertex of an exact polygonal remaining region, with a completeness argument for continuous polygons. Nor was any use of RCC8 vocabulary found in a puzzle solver. That supports the author's own reading: a straightforward application of search and heuristics. What sets it apart is an unusual combination and a geometric generality that lattice solvers lack: 31 of the 53 tangram pentagons mix √2 lattices. Its per-node geometry is the "direct" method, which packing researchers rate most precise and robust but slowest. Four cheap improvements keep that generality:
+Every ingredient of the author's solver has precedent: most-constrained-first branching, placement anchored at corners, edge matching, and topological containment tests. But no published description was found of branching only on the sharpest convex vertex of an exact polygonal remaining region, with a completeness argument for continuous polygons. Nor was any use of RCC8 vocabulary found in a puzzle solver. That supports the author's own reading: a straightforward application of search and heuristics. What sets it apart is an unusual combination and a geometric generality that lattice solvers lack: 31 of the 53 tangram pentagons mix √2 lattices. Among public implementations, about 60 of which were read, none was found that is complete, grid-free and open to arbitrary tile sets (see "Public implementations"). Its per-node geometry is the "direct" method, which packing researchers rate most precise and robust but slowest. Four cheap improvements keep that generality:
 
 - integer Z[√2] coordinates;
 - incremental boundary splicing instead of Boolean difference;
@@ -193,6 +193,51 @@ Daniel and Kugler's MI-SOCP preprint (3 December 2026) is the newest work aiming
 
 No paper found compares a complete, exact Tangram solver with learned methods on a standard figure set. The only classical baseline in the ML comparisons is the incomplete 2019 raster heuristic. No paper found reports per-figure solve times for an exact solver on a classic book collection either. KILOGRAM's Slocum-derived SVGs, each with a known seven-piece solution, are a ready-made benchmark. On it the author's solver could report solve rate, node counts and time, with and without corner-first.
 
+## Public implementations: none is complete, grid-free and general
+
+*Surveyed on 2026-12-06. About 1,300 GitHub repositories turned up in
+searches in several languages. About 60 of them were cloned and their solver
+code read; nothing was run. GitLab, SourceForge and online solvers were
+checked as well; Codeberg and PyPI could not be searched. Statements rest on
+the code unless marked otherwise.*
+
+No public implementation was found that combines what this solver does:
+- polygons without a grid;
+- a complete search that can find all solutions;
+- orientations taken from the figure's edges;
+- arbitrary tile sets.
+
+The closest:
+
+| Implementation | Geometry | Orientations | Search | All solutions? | Tiles |
+|---|---|---|---|---|---|
+| [bjwbell/2dfit](https://github.com/bjwbell/2dfit) (B. Bell; Java, JTS; 2008–2012) | Floating-point polygons; remainder by polygon difference; JTS `covers` with snapping tolerances | From edges, at remainder vertices | DFS over all pieces × all vertices, larger pieces first | No: stops at the first solution; a pruning step can cut solutions; the parallelogram is mirrored once per run | Standard tans |
+| [Liu8018/TangramSolver](https://github.com/Liu8018/TangramSolver) (C++, OpenCV, Qt; 2019) | Floating-point contours from images; splicing; raster area tolerance | From edges; skips piece corners wider than the target corner | DFS | No: first solution | Arbitrary, read from images |
+| [Shaddock3745/7_Puzzles_App](https://github.com/Shaddock3745/7_Puzzles_App) ("Tangrade"; C#, Unity; 2026) | Exact Z[√2]; holes allowed; no remainder difference | Fixed, 8 × 45° | DFS from anchor nodes, largest piece first | Enumerates, but with a 100,000-node limit and an incompleteness its documentation admits | Standard tans |
+| [Plocatel/Projet_Tangram](https://github.com/Plocatel/Projet_Tangram) (SWI-Prolog; 2013) | Polygons rounded to integers after rotation; subtraction by edge splicing | From edges (length, then angle) | DFS with depth counter and cuts | No | Standard tans |
+| [fyrchik/tangram](https://github.com/fyrchik/tangram) (Mercury; 2020) | Exact boundary words in Z[√2] | Edge-to-edge gluing | Bottom-up combination, no overlap check | Prototype | Standard tans |
+| [yossidanphd18/TangramSolver](https://github.com/yossidanphd18/TangramSolver) (Daniel & Kugler 2026; MATLAB, Gurobi) | Pixel-grid candidates, then continuous fine-tuning | Discrete set | Mixed-integer optimization | No: approximate | Not determined (code partly read) |
+
+The others fall into groups:
+- **Floating-point polygon solvers**, mostly in Python with shapely. Examples: [axel7083/tangram-solver](https://github.com/axel7083/tangram-solver), [FxileF/IA41-Tangram-Project](https://github.com/FxileF/IA41-Tangram-Project), [RodolphePonthon/IA41-Tangram](https://github.com/RodolphePonthon/IA41-Tangram). They test with area tolerances, use 45° steps or rotations from edges, and stop at the first solution or work greedily.
+- **Raster solvers**, which work on pixels and are approximate. Examples: [Wuziyi616/Artificial_Intelligence_Project1](https://github.com/Wuziyi616/Artificial_Intelligence_Project1), [timothewt/TangramAI](https://github.com/timothewt/TangramAI).
+- **Lattice and exact-cover solvers**, which are exact but limited to figures on one lattice. Some are complete. Examples:
+  - [przemko/prolog-xpce-tangram](https://github.com/przemko/prolog-xpce-tangram), Prolog, finds all solutions;
+  - [gheylen/kul-g0q45a-tangram](https://github.com/gheylen/kul-g0q45a-tangram), CLP(FD), after the ASP 2011 specification;
+  - an exact-cover solver in [DA-Tran/random-java](https://github.com/DA-Tran/random-java).
+- **Optimization and learning**, not complete by design: a genetic algorithm ([leprekon91/tangram-ga](https://github.com/leprekon91/tangram-ga)), CMA-ES ([toshiki-kosen/SolvingTangramPuzzle](https://github.com/toshiki-kosen/SolvingTangramPuzzle)), and the deep-learning code of Yamada et al. ([fernandamiyukiyamada/TangramDeep](https://github.com/fernandamiyukiyamada/TangramDeep)).
+- **No solver at all:** about 20 more repositories only let a person play, generate puzzles or show stored solutions. Several hundred GitHub "tangram" repositories are games.
+
+None of these offers fewer tiles or several copies of a tile as a general option. Two let the user set counts of the standard tans.
+
+**Corner first.** Many solvers anchor placements at vertices: 2dfit, Liu8018, the shapely solvers, Tangrade and Plocatel. All of them loop over all vertices, and usually all pieces, at each node. The nearest ideas:
+- Liu8018 skips piece corners wider than the target corner.
+- timothewt/TangramAI requires corner angles to match exactly.
+- DA-Tran's lattice solver always branches on the lowest uncovered cell, the grid analogue of corner first.
+- Tangrade's documentation proposes "always fill the front-most uncovered corner" as the way to make its search complete, but does not implement it.
+
+**Qualitative relations.** No implementation uses RCC8 or another qualitative calculus. The nearest is 2dfit's JTS `covers`, a DE-9IM predicate on floating-point geometry.
+
 ## Corner-first lifts "fill the first empty cell" to exact polygons
 
 ### Precedents for the state and successor function
@@ -205,7 +250,7 @@ The author's state and successor function have clear ancestors:
 - **Feature-based nesting** matches parts to complementary regions of the remaining stock ([Lamousin & Waggenspack, LSU dissertation](https://repository.lsu.edu/gradschool_disstheses/6351)). The detail that convex part features are matched to concave stock features is from a secondary source.
 - **Jigsaw solvers** assemble the frame first ([Chung, Fleck & Forsyth 1998](https://people.csail.mit.edu/mtsezgin/foru/jigsaw.pdf)).
 
-The closest architectural match is a hobby solver Brian Bell described in 2009–2012. In it each piece **"is translated to a vertex, v, of s and one of the edges of p is aligned with an edge, e"**. Containment is tested with the Java Topology Suite on a buffered silhouette, and the silhouette is updated by polygon difference with "successively larger snapping tolerances" ([Bell, tangram posts](https://bjbell.wordpress.com/tag/tangram/)). Bell's solver postdates the 2003 Lisp solver, so it is an independent reinvention, not a precedent. Its tolerance hacks show the floating-point fragility that exact arithmetic avoids.
+The closest architectural match is a hobby solver Brian Bell described in 2009–2012 (code: [bjwbell/2dfit](https://github.com/bjwbell/2dfit), 2008–2012; see "Public implementations"). In it each piece **"is translated to a vertex, v, of s and one of the edges of p is aligned with an edge, e"**. Containment is tested with the Java Topology Suite on a buffered silhouette, and the silhouette is updated by polygon difference with "successively larger snapping tolerances" ([Bell, tangram posts](https://bjbell.wordpress.com/tag/tangram/)). Bell's solver postdates the 2003 Lisp solver, so it is an independent reinvention, not a precedent. Its tolerance hacks show the floating-point fragility that exact arithmetic avoids.
 
 ### Precedents for corner-first branching
 
@@ -444,7 +489,7 @@ No precedent was found for:
 - a completeness argument for continuous polygon tilings;
 - RCC8 terminology in a puzzle solver.
 
-What sets the solver apart is less any single idea than where it sits, and what it was built for: bounded tiling with arbitrary polygonal tiles, of which Tangrams are the first case. No other described Tangram solver was found that is both complete and grid-free (the author's is complete as an algorithm, and up to coordinate rounding as implemented; see "How the solver computes coordinates"). That regime (mixed lattices, sliding pieces, non-45° tilts) is exactly what Knuth's polyabolo reduction, Oflazer's grid Tangrams, the ASP encoding and the 2026 MIP leave out. Güngördü and Oflazer (1991) remains the one unread paper that could change this picture.
+What sets the solver apart is less any single idea than where it sits, and what it was built for: bounded tiling with arbitrary polygonal tiles, of which Tangrams are the first case. No other described Tangram solver was found that is both complete and grid-free (the author's is complete as an algorithm, and up to coordinate rounding as implemented; see "How the solver computes coordinates"). That regime (mixed lattices, sliding pieces, non-45° tilts) is exactly what Knuth's polyabolo reduction, Oflazer's grid Tangrams, the ASP encoding and the 2026 MIP leave out. Among public implementations, it is the only one found that is complete, grid-free and open to arbitrary tile sets, and the oldest of the polygon-based ones. Güngördü and Oflazer (1991) remains the one unread paper that could change this picture.
 
 Rather than priority claims, which the paper doesn't make, measurements would add the most. The paper could report node counts with and without corner-first on KILOGRAM's Slocum figures, separating single-lattice from mixed-lattice figures. That would supply the per-figure timings and the complete-solver baseline that the literature, including the 2025–2026 ML benchmarks, lacks. The completeness claim is only fully secure once coordinates are exact.
 
