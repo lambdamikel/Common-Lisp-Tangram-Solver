@@ -245,6 +245,75 @@ Three corollaries follow:
 
 Given exact arithmetic, corner-first edge alignment therefore finds every exact tiling. That includes the mixed-lattice and non-45° figures that grid solvers exclude and raster solvers approximate at 1° steps. If the argument holds as stated, this is the solver's strongest distinguishing property: Yamada's "unconstrained rotation" category, with completeness.
 
+### How the solver computes coordinates: rounding to tenths
+
+The completeness argument assumes exact arithmetic. The implementation
+approximates it.
+
+**Floating-point placement.** A tile is placed with a transformation matrix:
+- move the tile's corner to the origin;
+- rotate it by φ, the angle between the tile's edge and s_v, computed with `atan` from the coordinates;
+- move it to the vertex v.
+
+The matrix entries are cos φ and sin φ, so they are floating-point numbers (`rotate` in `geometry/geometry.lisp`).
+
+**Rounding.** Every coordinate is read through the accessors `x` and `y`, which apply the matrix and then `my-round` (`tools/aux8.lisp`). `*round-p*` is true by default and `*rounding-precision*` is 10, so `my-round` rounds the value to the nearest tenth and returns it as an exact rational, ⌊10·v + ½⌋/10. The coordinates are the editor's window coordinates, so this is a tenth of a pixel.
+
+**Exact arithmetic after that.** The placed tile is rebuilt from the rounded points. All later geometry (the RCC8 relations, the polygon difference, the areas) is exact rational arithmetic on them. The polygon difference creates no new points. It inserts the tile's vertices that lie on the region's boundary, and vice versa, then removes the edges the two share and collects the remaining edges into components. So the vertices of the remaining area are always rounded vertices of tiles or of the figure.
+
+**Why it is done.** A tile turned by 45° has coordinates involving √2, which Common Lisp's rationals cannot represent. With floating point, the tests that tell touching from overlapping would fail on rounding noise. Two examples: a point lies on a segment exactly when a determinant is zero, and two segments must be equal. Rounding gives these tests exact inputs, so they are exact for the rounded polygons. In effect every computed vertex is snapped to a grid of tenths of a pixel. This grid is not a placement lattice: placements still come from the figure's edges, and figures need not lie on any lattice. The grid only absorbs the rounding.
+
+**Consequences.**
+- **Self-consistent, but not exact.** The rounded geometry is consistent with itself, not with the exact geometry. A rotated tile is not exactly congruent to the original, and its rotation angle comes from rounded edge directions.
+- **Solutions can be lost.** A vertex can lie exactly on an edge, or coincide with another vertex, in the exact tiling, yet be off by a tenth after rounding. This can happen, for example, when the vertex is reached through two different chains of placements. A placement that is valid in exact geometry is then rejected (the relation is PO instead of TPPi), or it leaves a sliver that no tile can fill. In those cases a solution is lost, so the implementation is complete only up to rounding.
+- **Slack in the pruning.** The one pruning rule allows for this inaccuracy. A successor is discarded as `:bad` only when some remaining component's area plus 2 (square pixels) is still smaller than the area of every remaining tile. The code comment calls it "account for inaccuracies... hack" (`main/covering4.lisp`). Such a component can never be covered, so this pruning loses no solutions.
+- **The midpoint bug.** The midpoint bug fixed in 2026 (the paper's "Bug Fixes") belonged to the same theme. Midpoints were floats, which can leave an edge that the exact test checks for, so they are now exact rationals.
+
+**With exact arithmetic the algorithm is complete.** Raising `*rounding-precision*` makes mismatches rarer but cannot rule them out. Any rounding grid has boundaries that two computations of the same point can straddle, and the floating-point matrix limits the precision to about 16 digits anyway. The next subsection explains why exact coordinates remove the problem rather than shrink it.
+
+### Why exact coordinates in Z[√2] solve the problem
+
+The trouble with rounding is not the size of the error. One exact point can get two different representations, depending on how it was computed, and the geometric tests then see two points where there is one. A number system fixes this for good if it has three properties:
+
+1. it contains every coordinate the puzzle can produce;
+2. it is closed under the operations the geometry needs, so no result ever has to be approximated;
+3. every number has exactly one representation, and its sign can be decided exactly.
+
+For figures whose edges run at multiples of 45°, the numbers (a + b√2)/2 with integers a and b have all three properties.
+
+**1. Every coordinate is in it.** Take the small triangle's leg as the unit. The tiles' edges then have lengths 1, √2, 2 and 2√2, and in the standard puzzle they point in one of eight directions, multiples of 45°. An edge of length L in direction k·45° is the vector L·(cos k·45°, sin k·45°). Since cos and sin of these angles are 0, ±1 or ±√2/2, every such vector is of the form ((a + b√2)/2, (c + d√2)/2). Two examples:
+- a leg of length 1 at 45° is (√2/2, √2/2);
+- a leg of length 2 at 45° is (√2, √2).
+
+The figure's vertices are sums of such vectors. A placement puts a tile corner on a vertex v and adds the tile's edge vectors in the direction of the edge s_v. So every vertex the search ever creates is again a sum of such vectors, and stays in the set by induction.
+
+**2. Nothing has to be approximated.**
+- *Sums and differences* stay in the set: (a + b√2)/2 + (c + d√2)/2 = ((a + c) + (b + d)√2)/2.
+- *Products* appear only in the geometric tests. An example is the orientation test (x₂ − x₁)(y₃ − y₁) − (y₂ − y₁)(x₃ − x₁), which says whether a point lies left of, right of or on a line. A product of two such numbers is (ac + 2bd + (ad + bc)√2)/4, again an integer pair over a fixed denominator.
+- *No rotation is computed.* There is no `atan`, `cos` or `sin`. Directions are integers 0 to 7, and turning a tile by k·45° just picks its precomputed edge vectors for direction k.
+- *No new points.* The polygon difference creates none (see above), so no intersection point has to be computed. If one were needed, the numbers p + q√2 with rational p and q also allow exact division: 1/(p + q√2) = (p − q√2)/(p² − 2q²).
+
+**3. One representation, exact sign.** Because √2 is irrational, a + b√2 = 0 only if a = 0 and b = 0. So two such numbers are equal exactly when their integer pairs are equal. A point reached through two different chains of placements therefore gets the identical pair, not two pairs a tenth apart. The sign is decidable with integers:
+- if a and b have the same sign, that is the sign of a + b√2;
+- otherwise, compare a² with 2b²: the term with the larger square wins.
+
+Every test that decides touching versus overlapping is therefore exact on the exact geometry, not just on a rounded copy of it:
+- whether a point lies on a segment (a zero determinant);
+- whether two segments are equal;
+- whether a point is inside a polygon;
+- whether the relation is TPPi, EQ or PO.
+
+**Consequences for the solver.**
+- A placement that is valid in the exact tiling is accepted, and no slivers arise.
+- The implementation then has the completeness of the algorithm, not just completeness up to rounding.
+- Areas become exact too. The tiles' areas are whole multiples of the small triangle's area, so the "+2 for inaccuracies" slack in the pruning rule can go.
+- Common Lisp's integers are unbounded, so the integer pairs cannot overflow.
+
+**What it would take.**
+- *Arithmetic.* A coordinate is a pair of integers, and the arithmetic and sign functions above take a few dozen lines.
+- *Problem editor.* The editor would have to produce exact problems as well: it would place tiles in the same representation and convert to pixels only for drawing.
+- *Other angles.* Figures with angles other than multiples of 45°, such as tiles turned freely, need a larger number system that contains the cosines and sines of their angles, or general exact real algebraic arithmetic. The principle stays the same: exact operations, a unique representation and a decidable sign.
+
 ### RCC8 in puzzle solving
 
 No use of RCC8, RCC5 or the 9-intersection model as the validity test inside a Tangram, jigsaw or packing search was found. The nearest work:
@@ -289,7 +358,7 @@ The following changes are ordered from least to most disruptive.
 
 Applied to every vertex and component of the new region, these tests flag dead ends before any further pieces are placed. Bell used a similar filter: skip a vertex when the next edge turns left and is shorter than every edge of the piece ([Bell](https://bjbell.wordpress.com/2009/08/30/quick-heuristic/)).
 
-**3. Make arithmetic exact and cheap.** A piece turned by 45° has irrational coordinates, which Common Lisp's rationals cannot hold. The solver rounds transformed coordinates to tenths, so its relations are exact for the rounded polygons, and the rounding acts as a tolerance; Bell's floating-point solver needed buffers and snapping for the same reason. The fix:
+**3. Make arithmetic exact and cheap.** A piece turned by 45° has irrational coordinates, which Common Lisp's rationals cannot hold. The solver rounds transformed coordinates to tenths, so its relations are exact for the rounded polygons, and the rounding acts as a tolerance (see "How the solver computes coordinates" above). Bell's floating-point solver needed buffers and snapping for the same reason. The fix:
 - store each coordinate as (a + b√2)/2 with integer a and b;
 - store each direction as an integer 0–7;
 - equality, collinearity and orientation tests then become integer operations. The sign of p + q√2 follows from comparing p² with 2q².
@@ -339,7 +408,7 @@ No precedent was found for:
 - a completeness argument for continuous polygon tilings;
 - RCC8 terminology in a puzzle solver.
 
-What sets the solver apart is less any single idea than where it sits. No other described Tangram solver was found that is both complete and grid-free. That regime (mixed lattices, sliding pieces, non-45° tilts) is exactly what Knuth's polyabolo reduction, Oflazer's grid Tangrams, the ASP encoding and the 2026 MIP leave out. Güngördü and Oflazer (1991) remains the one unread paper that could change this picture.
+What sets the solver apart is less any single idea than where it sits. No other described Tangram solver was found that is both complete and grid-free (the author's is complete as an algorithm, and up to coordinate rounding as implemented; see "How the solver computes coordinates"). That regime (mixed lattices, sliding pieces, non-45° tilts) is exactly what Knuth's polyabolo reduction, Oflazer's grid Tangrams, the ASP encoding and the 2026 MIP leave out. Güngördü and Oflazer (1991) remains the one unread paper that could change this picture.
 
 Rather than priority claims, which the paper doesn't make, measurements would add the most. The paper could report node counts with and without corner-first on KILOGRAM's Slocum figures, separating single-lattice from mixed-lattice figures. That would supply the per-figure timings and the complete-solver baseline that the literature, including the 2025–2026 ML benchmarks, lacks. The completeness claim is only fully secure once coordinates are exact.
 
