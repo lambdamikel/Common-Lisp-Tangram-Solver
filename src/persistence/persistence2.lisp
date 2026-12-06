@@ -936,7 +936,7 @@ that creates an EMPTY container object of type ~S!"
     (handler-case 
         (progn 
           (with-open-file (stream filename
-			   :element-type 'unsigned-byte
+			   :element-type #-genera 'unsigned-byte #+genera '(unsigned-byte 8)
 			   :direction :output :if-exists :supersede
 			   :if-does-not-exist :create)
             (let ((*package* package))
@@ -956,6 +956,7 @@ that creates an EMPTY container object of type ~S!"
           (when (> *io-id-counter* +maximum-written-objects+)
             (error "Maximum number of objects per file (~D) exceeded."
                    +maximum-written-objects+))
+          #-genera
           (with-open-file (stream filename 
 			   :element-type 'unsigned-byte                          
 			   :direction :output :if-exists :overwrite
@@ -969,6 +970,33 @@ that creates an EMPTY container object of type ~S!"
 					  (format nil "~D" +n-bytes-for-written-objects+)
 					  ",d")
                                         *io-id-counter*)))
+          ;; Genera's file system doesn't overwrite a file in place: with
+          ;; :IF-EXISTS :OVERWRITE, the file had only the header afterwards.
+          ;; So write the file again, the header with the number of objects
+          ;; and then the rest of the first file.  (8-bit bytes, as in the
+          ;; files written by the other Lisps: Genera's default for
+          ;; UNSIGNED-BYTE is 16 bits, which its FTP server doesn't send.)
+          #+genera
+          (let ((final (generate-temp-filename fn)))
+            (with-open-file (in filename :element-type '(unsigned-byte 8))
+              (with-open-file (out final :element-type '(unsigned-byte 8)
+                               :direction :output :if-does-not-exist :create)
+                (let ((*unread-occured-p* nil))
+                  (read-coded-integer in)
+                  (read-coded-string in))
+                (write-coded-integer out +file-type-marker+)
+                (write-coded-string out
+                                    (format nil
+                                            (concatenate 'string
+                                              "~"
+                                              (format nil "~D" +n-bytes-for-written-objects+)
+                                              ",d")
+                                            *io-id-counter*))
+                (loop for byte = (read-byte in nil nil)
+                      while byte
+                      do (write-byte byte out))))
+            (delete-file filename)
+            (setf filename final))
 	  (when (probe-file fn)
 	    (delete-file fn ))
           (rename-file filename fn)

@@ -150,6 +150,11 @@ The first bug below is one reason.
   `polygon-set-union` found the tiles to merge, because its value was not
   used. The union gets the pair as a return value now
   ([GENERA.md](GENERA.md) has the details).
+- On Genera, Save wrote only the header of the file: the persistence layer
+  completes the header by opening the file again to overwrite it, and Genera's
+  file system doesn't overwrite in place. On Genera it writes the file anew
+  now, with 8-bit bytes like the other Lisps, so that the file can be copied to
+  a PC.
 - `src/tangram-sysdcl.lisp` and `src/deliver.lisp` take their paths from
   where they are, instead of the directories they were written in.
 

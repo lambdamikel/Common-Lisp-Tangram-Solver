@@ -730,7 +730,10 @@ pair of tiles to merge with a \texttt{find-if} whose predicate
 assigned the pair to a variable, and whose value was not used.
 Genera's compiler drops such a call, as if it had no side effects,
 so no tiles were merged. The union now gets the pair as a return
-value. The other changes for Genera, e.g., to the file selector and
+value. Saving failed, too: the persistence layer completes a file's
+header by opening the file again to overwrite it, which on Genera's
+file system leaves only the header; on Genera, it now writes the
+file anew. The other changes for Genera, e.g., to the file selector and
 the options pane, are described in the repository.
 
 \subsection*{References for the Addendum}

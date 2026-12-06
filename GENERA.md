@@ -90,6 +90,15 @@ which becomes the new problem in the problems pane.
   `find-if`. The pair is now the return value of a function of its own,
   `union-pair`. This change is in the code for all Lisps; it behaves as
   before on the others.
+- **Save.** Saving wrote a file with nothing but its 23-byte header. The
+  persistence layer (`persistence/persistence2.lisp`) writes a file, then opens
+  it again with `:if-exists :overwrite` to put the number of objects into the
+  header. Genera's file system doesn't overwrite a file in place, so afterwards
+  the file had only what the second pass wrote. On Genera, the second pass now
+  writes a new file: the header, then the rest of the first file. The files
+  have 8-bit bytes, like those of LispWorks: Genera makes `unsigned-byte` 16
+  bits, and its FTP server doesn't send files of 16-bit bytes. A file saved on
+  the XL1200 loads there and in LispWorks.
 - `genera-patches.lisp` has the two work-arounds of the earlier ports that
   Tangram needs: a `lambda` macro for ANSI Common Lisp, and dropping events for
   windows that are gone.
