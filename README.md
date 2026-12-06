@@ -265,6 +265,19 @@ the tiles' colours become stipples. The XL1200 is much slower than a PC: the
 seven-tile problem in the picture, the first of `megaproblem.tan`, took about
 15 minutes (with "Show Thinking" and "All Solutions" off).
 
+![The Tangram solver on Genera 8.3: a problem made on the XL1200, solved there in about 10 minutes](pics/genera-2.png)
+
+A problem made and saved on the XL1200, solved there in about 10 minutes: the
+search takes 19 steps, the same as in LispWorks, where it takes under a second.
+
+![The Tangram solver on Genera 8.3: the bat problem of standard.tan, one of its solutions, and its known solutions](pics/genera-3.png)
+
+The bat problem of `standard.tan` with one of its solutions; the Known
+Solutions pane lists the solutions stored with the problem. The bat has two
+different tilings, since the trapezoid at the bottom can be split in two ways;
+its other solutions exchange the two large or the two small triangles, which
+look different on the black and white screen.
+
 To run it, restore the distribution of
 [Symbolics-XL1200-Programs](https://github.com/lambdamikel/Symbolics-XL1200-Programs)
 (or copy the sources with [`src/genera-upload.sh`](src/genera-upload.sh)), then
