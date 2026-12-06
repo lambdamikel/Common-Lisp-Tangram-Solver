@@ -676,6 +676,14 @@ to the old generator.
   arrangements for no visible reason. The midpoints are exact now;
   the search visits exactly the same nodes as before on all test
   problems.
+\item[Smaller fixes.] After loading a problem file, the problems pane
+  shows its problems; loading keeps the options shown in the options
+  pane (it used to apply the file's options while the pane went on
+  showing the old ones); after a search, the view selector shows the
+  solution view (in LispWorks); a macro for Lisps other than LispWorks
+  expanded into a list instead of a form; and the system definition
+  and the delivery script take their paths from where they are. The
+  Linux executable is rebuilt with LispWorks 6.1.1.
 \end{description}
 
 \subsection{Results}
@@ -715,11 +723,15 @@ On the Symbolics XL1200 under Genera~8.3, which runs the solver
 roughly 1000 to 3000 times slower than SBCL on the PC, corner first
 solves the first problem of \texttt{megaproblem.tan} in about 15
 minutes; before, the old search had found no solution to a five-tile
-problem within 70 minutes. On Genera, the outline of a new problem
-was not computed at all: in the compiled code, an assignment to a
-variable from within the predicate of a \texttt{find-if} did not
-take effect, so the polygon union merged no tiles. The union now
-finds its next pair of polygons without such an assignment.
+problem within 70 minutes. Creating a problem from an arrangement
+of seven tiles takes about a minute. On Genera, the outline of a new
+problem was not computed at all: the polygon union found the next
+pair of tiles to merge with a \texttt{find-if} whose predicate
+assigned the pair to a variable, and whose value was not used.
+Genera's compiler drops such a call, as if it had no side effects,
+so no tiles were merged. The union now gets the pair as a return
+value. The other changes for Genera, e.g., to the file selector and
+the options pane, are described in the repository.
 
 \subsection*{References for the Addendum}
 

@@ -200,9 +200,10 @@ starts at that corner."
         (return-from union-pair (list a b))))))
 
 (defun polygon-set-union (set-of-polygons)
-  ;; The pair used to be found by nested FIND-IFs whose predicate SETFed a
-  ;; variable outside; compiled on Genera 8.3, that assignment never arrived,
-  ;; so nothing was merged and a new problem kept the outlines of its tiles.
+  ;; The pair used to be found by a FIND-IF whose value was not used, its
+  ;; predicate SETFing the pair; Genera 8.3's compiler drops such a call (and
+  ;; with it the assignment), so nothing was merged and a new problem kept
+  ;; the outlines of its tiles.  UNION-PAIR returns the pair.
   (let ((union set-of-polygons))
     (loop
       (let ((pair (union-pair union)))

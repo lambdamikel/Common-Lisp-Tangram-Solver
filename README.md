@@ -138,11 +138,20 @@ The first bug below is one reason.
   rounded midpoint could land just inside the other tile, and the two tiles
   counted as overlapping. The midpoints are exact now. The search is
   unaffected: on all test problems, it visits the same nodes as before.
-- Three small GUI fixes: after Load, the problems pane shows the loaded
+- Four small GUI fixes: after Load, the problems pane shows the loaded
   problems; Load keeps the options shown in the options pane (it used to
-  apply the file's options while the pane went on showing the old ones); and
-  `with-correct-clipping` for Lisps other than LispWorks expanded into its
-  body as a list, which is not a form.
+  apply the file's options while the pane went on showing the old ones);
+  after a search, the view selector shows the view the search switched to,
+  the solution (on LispWorks; on Genera it isn't redrawn, see
+  [GENERA.md](GENERA.md)); and `with-correct-clipping` for Lisps other than
+  LispWorks expanded into its body as a list, which is not a form.
+- On Genera, a new problem consisted of the tiles themselves instead of their
+  outline: Genera's compiler dropped the `find-if` with which
+  `polygon-set-union` found the tiles to merge, because its value was not
+  used. The union gets the pair as a return value now
+  ([GENERA.md](GENERA.md) has the details).
+- `src/tangram-sysdcl.lisp` and `src/deliver.lisp` take their paths from
+  where they are, instead of the directories they were written in.
 
 ## Installation (Windows, Linux, Mac)
 
@@ -241,7 +250,10 @@ Load File SYS:CONTRIBUTED;TANGRAM;TANGRAM-GENERA-SYSDCL.LISP
 ```
 
 Select 7 starts Tangram (making the tile set takes a few minutes). Load offers
-the problems of [`src/problems/windows`](src/problems/windows).
+the problems of [`src/problems/windows`](src/problems/windows). To make a
+problem, arrange tiles in the Construction view and press Problem: on the
+XL1200 this takes about a minute, without a sign of progress (the overlap
+check of all pairs of tiles, then the outline).
 [GENERA.md](GENERA.md) describes what the port changed.
 
 The port also led to the [solver improvements](#solver-improvements-2026)

@@ -39,6 +39,11 @@ meanwhile waits instead of starting a second Tangram.
 Load offers a menu of the problem files in `PROBLEMS;` (the four `.tan` files
 from `src/problems/windows/`). Save asks for a file name there.
 
+To make a problem of your own, arrange tiles in the Construction view and press
+Problem. On the XL1200 this takes about a minute, with no sign of progress:
+Tangram first checks every pair of tiles for overlap, then computes the outline,
+which becomes the new problem in the problems pane.
+
 ## What Changed
 
 - **Attribute lines.** `main/covering4.lisp` and `gui/gui3.lisp` said
@@ -75,13 +80,16 @@ from `src/problems/windows/`). Save asks for a file name there.
 - **New problems.** The Problem button made a "problem" of the seven tiles
   themselves, not of their outline: `polygon-set-union` in
   `main/covering4.lisp` merged no tiles. It found the next pair of polygons to
-  merge with nested `find-if`s whose predicate `setf`ed a variable outside,
-  `pair`, and in compiled code on Genera that assignment did not take effect,
-  so `pair` stayed `nil`; interpreted, the same code works. The minimal case,
-  `(let ((res nil)) (find-if #'(lambda (a) (setq res a)) (list 'a1)) res)`,
-  returns `NIL` when compiled. The pair is now the return value of a function
-  of its own, `union-pair`. This change is in the code for all Lisps; it
-  behaves as before on the others.
+  merge with a `find-if` whose value it didn't use: the predicate `setf`ed a
+  variable outside, `pair`. Genera's compiler drops a call of `find-if` whose
+  value is not used, as if it had no side effects, and with it the
+  assignments in the predicate, so `pair` stayed `nil`. Interpreted, the same
+  code works. Compiled, `(let ((res nil)) (find-if #'(lambda (a) (setq res a))
+  (list 'a1)) res)` returns `NIL`, while the same with the value of the
+  `find-if` used returns `A1`, and so do `mapc` and `some` in place of
+  `find-if`. The pair is now the return value of a function of its own,
+  `union-pair`. This change is in the code for all Lisps; it behaves as
+  before on the others.
 - `genera-patches.lisp` has the two work-arounds of the earlier ports that
   Tangram needs: a `lambda` macro for ANSI Common Lisp, and dropping events for
   windows that are gone.
@@ -128,11 +136,16 @@ the timings.
 - On the black and white console, the tiles' colours are stipples; the yellow
   grid lines are dotted.
 - The XL1200 is slow for this program, roughly 1000 to 3000 times slower than
-  SBCL on a current PC. Making the tile set takes four minutes. With corner
+  SBCL on a current PC. Making the tile set takes four minutes, making a
+  problem from an arrangement of seven tiles about a minute. With corner
   first, the first problem of `megaproblem.tan` (seven tiles) takes about 15
   minutes, a four-tile problem one minute; before, the solver found no
   solution to a five-tile problem in 70 minutes. Turn "Show Thinking" and
   "All Solutions" off.
+- After a search, the view selector in the options pane goes on showing the
+  view before the search, though the display shows the solution: Genera's
+  CLIM doesn't redraw the pane from the solver's process. (On LispWorks it
+  is redrawn now; see the README.)
 - Clicking a push button needs the pointer to have entered the button first;
   a pointer that jumps onto a button and clicks only arms it. (This mattered
   for the remote keyboard and mouse used for testing, not for a person.)
