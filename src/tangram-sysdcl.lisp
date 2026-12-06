@@ -2,8 +2,13 @@
  
 (in-package :cl-user)
 
+;;; The logical host "tangram" is the directory of this file.
 (setf (logical-pathname-translations "tangram")
-      '(("**;*.*" "C:\\Users\\micha\\Desktop\\GIT\\Common-Lisp-Tangram-Solver\\src\\**\\*.*")))
+      `(("**;*.*" ,(merge-pathnames
+                     (make-pathname :directory '(:relative :wild-inferiors)
+                                    :name :wild :type :wild :version :wild)
+                     (make-pathname :name nil :type nil :version nil
+                                    :defaults *load-truename*)))))
 
 ;;;
 ;;;

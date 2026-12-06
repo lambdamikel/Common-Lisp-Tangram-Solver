@@ -252,17 +252,16 @@
                                                                   current-problem (pop obj)
                                                                   current-solution (pop obj)
                                                                   show-problem-p (pop obj)
-                                                                  ;; On Genera, Load keeps the options
-                                                                  ;; of the options pane: the pane can't
-                                                                  ;; show other values from here (it
-                                                                  ;; isn't redrawn), so it showed the old
-                                                                  ;; ones while the file's applied, and
-                                                                  ;; the files' Show Thinking and All
-                                                                  ;; Solutions make a search crawl on
-                                                                  ;; the XL1200
-                                                                  show-thinking-p #+genera (progn (pop obj) show-thinking-p) #-genera (pop obj)
-                                                                  game-type #+genera (progn (pop obj) game-type) #-genera (pop obj)
-                                                                  all-solutions-p #+genera (progn (pop obj) all-solutions-p) #-genera (pop obj)
+                                                                  ;; Load keeps the options of the options
+                                                                  ;; pane: the pane isn't redrawn from
+                                                                  ;; here (Genera, LispWorks), so it kept
+                                                                  ;; showing the old values while the
+                                                                  ;; file's were used, and the files'
+                                                                  ;; Show Thinking and All Solutions slow
+                                                                  ;; a search down a lot
+                                                                  show-thinking-p (progn (pop obj) show-thinking-p)
+                                                                  game-type (progn (pop obj) game-type)
+                                                                  all-solutions-p (progn (pop obj) all-solutions-p)
                                                                   display-view (pop obj)
                                                                   grid-xmin (pop obj)
                                                                   grid-xmax (pop obj) 
@@ -998,6 +997,14 @@
   (refresh-all))
 
 
+;;; A search ends with this command, queued from the solver's process: the
+;;; options pane shows the view the search switched to (the solution) only
+;;; when the frame's own process redraws it, after a command.
+
+(define-tangram-frame-command (com-show-search-result) ()
+  (refresh-all))
+
+
 (define-tangram-frame-command (com-delete-solution)
     ((solution 'tangram-problem))
   (with-tangram-frame (frame)
@@ -1417,7 +1424,8 @@
 						   (get-frame-pane frame 'solutions))))))))
       ;; show the solution found (the last one), else the construction
       (setf (display-view frame) (if solutions 'solution 'construction)))
-      (refresh-all))))
+      #-genera (execute-frame-command frame '(com-show-search-result))
+      #+genera (refresh-all))))
 
 
 ;;;

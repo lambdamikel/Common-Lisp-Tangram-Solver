@@ -126,9 +126,11 @@ The first bug below is one reason.
 - "All Solutions" unchecked did not stop the search at the first solution:
   `(return-from do-it nil)` left only the branch that had found it. Now the
   first solution ends the search, and the display shows it.
-- Two small GUI fixes: after Load, the problems pane shows the loaded
-  problems, and `with-correct-clipping` for Lisps other than LispWorks
-  expanded into its body as a list, which is not a form.
+- Three small GUI fixes: after Load, the problems pane shows the loaded
+  problems; Load keeps the options shown in the options pane (it used to
+  apply the file's options while the pane went on showing the old ones); and
+  `with-correct-clipping` for Lisps other than LispWorks expanded into its
+  body as a list, which is not a form.
 
 ## Installation (Windows, Linux, Mac)
 
@@ -149,10 +151,20 @@ Linux.](https://twitter.com/RainerJoswig/status/1369401013308973060).
 Here are the [provided executables for Linux32 and
 Windows.](./builds/)
 
-They were built in 2021, before the [solver
-improvements](#solver-improvements-2026) of 2026. For those, build the
-application from the sources with LispWorks (`build-tangram-lw61.sh` or
-`.bat`), or load it as described below.
+The Linux executable was rebuilt in December 2026 with LispWorks 6.1.1 and
+has the [solver improvements](#solver-improvements-2026); the Windows
+executables are from 2021, without them. To build the application yourself,
+run `src/deliver.lisp` in LispWorks (`build-tangram-lw61.sh` or `.bat`): it
+puts the application into `builds/linux32/` or `builds/windows/`.
+
+The Linux executable is a 32-bit X11/Motif program. On a current 64-bit
+Linux it needs the 32-bit libraries (on Ubuntu 26.04: `libc6:i386
+libx11-6:i386 libxext6:i386 libxt6t64:i386 libxmu6:i386 libxpm4:i386
+libxm4:i386`) and the bitmap fonts `xfonts-75dpi` and `xfonts-100dpi`. It was
+built against Motif 2.2: put a link `libXm.so.3` to the system's
+`libXm.so.4`, and an empty `libXp.so.6` (the X Print library, which is no
+longer packaged and which Tangram doesn't use), into a directory on
+`LD_LIBRARY_PATH`.
 
 ## Loading / Usage 
 

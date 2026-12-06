@@ -4,13 +4,25 @@
 
 (load-all-patches)
 
-#+:mswindows
-(setf (logical-pathname-translations "tangram")
-      '(("**;*.*" "C:\\Users\\micha\\Desktop\\GIT\\Common-Lisp-Tangram-Solver\\src\\**\\*.*")))
+;;; The logical host "tangram" is the directory of this file (src/); the
+;;; application goes to builds/linux32/tangram or builds/windows/tangram.exe.
 
-#-:mswindows
+(defun tangram-translations (directory)
+  `(("**;*.*" ,(merge-pathnames
+                 (make-pathname :directory '(:relative :wild-inferiors)
+                                :name :wild :type :wild :version :wild)
+                 directory))))
+
+(defparameter *tangram-src*
+  (make-pathname :name nil :type nil :version nil :defaults *load-truename*))
+
 (setf (logical-pathname-translations "tangram")
-      '(("**;*.*" "/home/mwessel/tangram/src/**/*.*")))
+      (tangram-translations *tangram-src*))
+
+(defparameter *tangram-application*
+  (merge-pathnames #-:mswindows "../builds/linux32/tangram"
+                   #+:mswindows "..\\builds\\windows\\tangram.exe"
+                   *tangram-src*))
 
 ;;;
 ;;;
@@ -28,11 +40,23 @@
   
 (csys "tangram" :force-p t)
 
-(deliver 'tangram::tangram 
-         #-:mswindows
-         "/home/mwessel/temp/tangram"
-         #+:mswindows         
-         "c:\\temp\\tangram.exe"
+;;; In the application, "tangram:" is the directory of the application, not
+;;; the one it was built in.
+
+(defun tangram-application ()
+  (setf (logical-pathname-translations "tangram")
+        (tangram-translations
+         (make-pathname :name nil :type nil :version nil
+                        :defaults (lisp-image-name))))
+  (tangram::tangram))
+
+;;; Compiled: functions loaded from source are interpreted, and the application
+;;; has no interpreter.
+(compile 'tangram-translations)
+(compile 'tangram-application)
+
+(deliver 'tangram-application
+         *tangram-application*
          4
 	:packages-to-keep 
 	'(tangram-geometry tangram-persistence-manager cl-user tangram)

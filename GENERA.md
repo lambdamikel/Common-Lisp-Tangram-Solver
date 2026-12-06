@@ -70,11 +70,6 @@ from `src/problems/windows/`). Save asks for a file name there.
   the other Lisps, started with Genera's `process:process-run-function`; Stop
   kills the solver. The solver's output goes nowhere: a process without a
   window that prints waits until someone selects its background window.
-- **Load keeps the options.** Load restores the options saved in the file,
-  but on Genera the options pane is not redrawn from Load's callback, so it
-  went on showing the old options while the file's applied. The problem files
-  have Show Thinking and All Solutions on, which makes a search crawl on the
-  XL1200. On Genera, Load keeps the options that the pane shows.
 - **Select 7**, described above.
 - `genera-patches.lisp` has the two work-arounds of the earlier ports that
   Tangram needs: a `lambda` macro for ANSI Common Lisp, and dropping events for
@@ -86,6 +81,11 @@ Fixed for all Lisps:
   body as a list, `((case ...))`, which is not a form. It is a `progn` now.
 - After Load, the problems pane shows the loaded problems. Before, they showed
   up only after the next command.
+- Load keeps the options that the options pane shows. Load used to restore
+  the options saved in the file, but the pane is not redrawn from Load's
+  callback (on Genera and on LispWorks), so it went on showing the old options
+  while the file's were used. The problem files have Show Thinking and All
+  Solutions on, which makes a search crawl on the XL1200.
 - "All Solutions: No" stops the search at the first solution. Before, the
   search went on: `(return-from do-it nil)` in `find-covering` left only the
   branch that had found the solution. When a search ends with solutions, the
