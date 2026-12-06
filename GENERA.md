@@ -124,6 +124,22 @@ Fixed for all Lisps:
   ended up in the list: `subseq` dropped a part of the placements, and which part
   depended on the Lisp's `sort`. So the search could miss solutions, and it went
   differently on every Lisp. The length is taken before sorting now.
+- The polygon difference and union could scramble their own result.
+  `polygon-difference` and `polygon-union` in `main/covering4.lisp` collect the
+  edges of the result as `(append good-x-segments good-y-segments)`, where
+  `good-y-segments` is `(remove-if ... (segments y))`. Common Lisp allows
+  `remove-if` to return a list that shares its tail with its argument, and
+  `append` doesn't copy its last argument; Genera's `remove-if` shares the tail.
+  When `y` was then turned to the other orientation, `change-orientation`
+  reversed `(segments y)` with `nreverse`, which rewired the shared tail of the
+  collected edges. On the XL1200, a placement then left the remaining area
+  twice, or no remaining area at all; the search scored such placements wrongly
+  or lost them, so it took another path than on LispWorks and missed
+  solutions. A problem that LispWorks solves in 19 search nodes went unsolved
+  on the XL1200 for two hours (370 nodes); with the fix, the XL1200 takes the
+  same 19 nodes, in about ten minutes. The edges are copied now (`copy-list`),
+  and two `nconc`s onto lists from `remove-if-not` are `append`s. On LispWorks,
+  whose `remove-if` copies, nothing changes.
 - The Problem button rejected some arrangements whose tiles don't overlap (it
   beeps). Its overlap test, `one-part-is-inside-p*` in
   `geometry/predicates.lisp`, checks midpoints along a tile's edges and rounded

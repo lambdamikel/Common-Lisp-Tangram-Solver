@@ -743,7 +743,15 @@ so no tiles were merged. The union now gets the pair as a return
 value. Saving failed, too: the persistence layer completes a file's
 header by opening the file again to overwrite it, which on Genera's
 file system leaves only the header; on Genera, it now writes the
-file anew. The other changes for Genera, e.g., to the file selector and
+file anew. Most seriously, the search missed solutions on Genera: the
+polygon difference collected the edges of its result in a list that
+could share its tail with a polygon's own list of edges (Common Lisp
+allows \texttt{remove-if} to return such a list, and Genera's does),
+and then reversed that polygon's edges with \texttt{nreverse}, so that
+placements left the remaining area twice or not at all. A problem that
+LispWorks solves in 19 search nodes went unsolved on the XL1200 for
+two hours; with the edges copied, the XL1200 takes the same 19 nodes.
+The other changes for Genera, e.g., to the file selector and
 the options pane, are described in the repository.
 
 \subsection{Related Work}

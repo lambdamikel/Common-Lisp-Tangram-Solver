@@ -76,7 +76,12 @@ starts at that corner."
                                  (segments y)))
                        (segments x)))
 
-           (segments (append good-x-segments good-y-segments)))
+           ;; COPY-LIST: REMOVE-IF may return a list that shares its tail with
+           ;; (SEGMENTS Y) (Genera's does), and APPEND doesn't copy its last
+           ;; argument.  CHANGE-ORIENTATION below NREVERSEs (SEGMENTS Y), which
+           ;; then scrambled SEGMENTS: on Genera, components came out twice or
+           ;; not at all, and the search missed solutions.
+           (segments (append good-x-segments (copy-list good-y-segments))))
 
       
       (let ((ox (decode-ccw (orientation x)))
@@ -135,10 +140,10 @@ starts at that corner."
               res))
 	   
            (x 
-            (insert-new-border-points x (nconc points-of-y-on-x new-intersection-points)))
+            (insert-new-border-points x (append points-of-y-on-x new-intersection-points)))
            
            (y
-            (insert-new-border-points y (nconc points-of-x-on-y new-intersection-points)))
+            (insert-new-border-points y (append points-of-x-on-y new-intersection-points)))
            
            (good-y-segments 
             (remove-if #'(lambda (y-seg) 
@@ -154,7 +159,8 @@ starts at that corner."
                                  (segments y)))
                        (segments x)))
 
-           (segments (append good-x-segments good-y-segments)))
+           ;; COPY-LIST: see POLYGON-DIFFERENCE.
+           (segments (append good-x-segments (copy-list good-y-segments))))
 
       (let ((ox (decode-ccw (orientation x)))
             (oy (decode-ccw (orientation y))))

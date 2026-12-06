@@ -166,6 +166,14 @@ The first bug below is one reason.
   file system doesn't overwrite in place. On Genera it writes the file anew
   now, with 8-bit bytes like the other Lisps, so that the file can be copied to
   a PC.
+- On Genera, the search missed solutions: the polygon difference and union
+  collected the edges of their result in a list that could share its tail with
+  a polygon's own list of edges (Common Lisp allows `remove-if` to return such
+  a list, and Genera's does), and then reversed that polygon's edges with
+  `nreverse`. Placements left the remaining area twice or not at all, and a
+  problem that LispWorks solves in 19 search nodes went unsolved on the XL1200
+  for two hours. The edges are copied now; the XL1200 takes the same 19 nodes
+  ([GENERA.md](GENERA.md) has the details).
 - `src/tangram-sysdcl.lisp` and `src/deliver.lisp` take their paths from
   where they are, instead of the directories they were written in.
 
